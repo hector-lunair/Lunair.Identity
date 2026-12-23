@@ -1,0 +1,10 @@
+@{
+    string? Current(string name) => ViewData["Section"] as string == name ? "page" : null;
+}
+<nav aria-label="Admin">
+    <a asp-area="Admin" asp-page="/Users/Index" aria-current="@Current("Users")">Users</a>
+    <a asp-area="Admin" asp-page="/Roles/Index" aria-current="@Current("Roles")">Roles</a>
+    <a asp-area="Admin" asp-page="/Apps/Index" aria-current="@Current("Apps")">Client apps</a>
+    <a asp-area="Admin" asp-page="/Scopes/Index" aria-current="@Current("Scopes")">Scopes</a>
+    <a asp-area="Admin" asp-page="/Activity" aria-current="@Current("Activity")">Activity log</a>
+</nav>

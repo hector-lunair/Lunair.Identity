@@ -46,6 +46,12 @@ public static class Display
         ActivityAction.RoleCreated => "Created role",
         ActivityAction.RoleRenamed => "Renamed role",
         ActivityAction.RoleDeleted => "Deleted role",
+        ActivityAction.AppAdded => "Added client app",
+        ActivityAction.AppChanged => "Changed client app",
+        ActivityAction.AppDeleted => "Deleted client app",
+        ActivityAction.ScopeCreated => "Added scope",
+        ActivityAction.ScopeChanged => "Changed scope",
+        ActivityAction.ScopeDeleted => "Deleted scope",
         _ => action.ToString()
     };
 }

@@ -13,7 +13,8 @@ public class ActivityModel(ApplicationDbContext db) : PageModel
         SignIns,
         FailedSignIns,
         AccountChanges,
-        RoleChanges
+        RoleChanges,
+        AppChanges
     }
 
     private static readonly Dictionary<Kind, ActivityAction[]> Actions = new()
@@ -29,6 +30,11 @@ public class ActivityModel(ApplicationDbContext db) : PageModel
         [
             ActivityAction.RolesChanged, ActivityAction.RoleCreated,
             ActivityAction.RoleRenamed, ActivityAction.RoleDeleted
+        ],
+        [Kind.AppChanges] =
+        [
+            ActivityAction.AppAdded, ActivityAction.AppChanged, ActivityAction.AppDeleted,
+            ActivityAction.ScopeCreated, ActivityAction.ScopeChanged, ActivityAction.ScopeDeleted
         ]
     };
 

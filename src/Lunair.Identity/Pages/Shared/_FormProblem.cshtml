@@ -1,0 +1,10 @@
+@* What is wrong with the form as a whole. Problems with one field show next to it. *@
+@if (ViewData.ModelState[string.Empty]?.Errors is { Count: > 0 } errors)
+{
+    <div class="problem" role="alert">
+        @foreach (var error in errors)
+        {
+            <p>@error.ErrorMessage</p>
+        }
+    </div>
+}

@@ -1,0 +1,24 @@
+@page
+@model EmailModel
+@{
+    ViewData["Title"] = "Email";
+    ViewData["Section"] = "Email";
+}
+<div class="narrow form">
+    <h1>Email</h1>
+    <partial name="_StatusMessage" for="StatusMessage" />
+    <form class="form" method="post" novalidate>
+        <partial name="_FormProblem" />
+        <div class="field">
+            <label for="email">Current email</label>
+            <span class="hint" id="email-hint">@(Model.IsEmailConfirmed ? "Confirmed." : "Not confirmed yet.")</span>
+            <input id="email" type="email" value="@Model.Email" readonly aria-describedby="email-hint" />
+        </div>
+        @if (!Model.IsEmailConfirmed)
+        {
+            <div class="row"><button type="submit" asp-page-handler="SendVerificationEmail" class="btn quiet">Send confirmation email</button></div>
+        }
+        <partial name="_Input" model='new InputField("Input.NewEmail", "New email", "email", "email", "We’ll send a link there. Your email changes when you open it.")' />
+        <div class="row"><button type="submit" asp-page-handler="ChangeEmail" class="btn">Change email</button></div>
+    </form>
+</div>

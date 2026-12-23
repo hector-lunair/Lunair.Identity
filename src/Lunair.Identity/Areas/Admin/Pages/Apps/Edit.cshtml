@@ -1,0 +1,37 @@
+@page "{id?}"
+@model Lunair.Identity.Areas.Admin.Pages.Apps.EditModel
+@{
+    var isNew = Model.App is null;
+    var title = Model.App?.Name ?? "Add client app";
+    var form = Model.Form;
+    ViewData["Title"] = title;
+    ViewData["Section"] = "Apps";
+}
+<div class="narrow form">
+    <a asp-page="./Index" class="back">Back to client apps</a>
+    <h1>@title</h1>
+    <partial name="_Problems" model="Model.Problems" />
+    <form class="form" method="post">
+        <partial name="_Field" model='new TextField("name", "Name", "People see this when they sign in.", form.Name, Model.Problems, MaxLength: ClientAppAdministration.MaxLength)' />
+        <partial name="_Field" model='new TextField("clientId", "Client ID", isNew ? "Lowercase letters, numbers and hyphens. It can’t be changed later." : "Can’t be changed, because the app uses it to sign people in.", isNew ? form.ClientId : Model.App!.ClientId, Model.Problems, MaxLength: ClientAppAdministration.MaxLength, IsReadOnly: !isNew)' />
+        <partial name="_Field" model='new TextField("redirectAddresses", "Redirect addresses", "Where people return after signing in. One per line, exactly as the app sends it.", form.RedirectAddresses, Model.Problems, Rows: 3)' />
+        <partial name="_Field" model='new TextField("postLogoutAddresses", "Post-logout addresses", "Where people return after signing out. One per line. Optional.", form.PostLogoutAddresses, Model.Problems, Rows: 2)' />
+        <fieldset>
+            <legend>Allowed scopes</legend>
+            <span class="hint">What the app may ask for. Every app can confirm who the person is. If an app asks for a scope that isn’t selected, people can’t sign in to it.</span>
+            @foreach (var scope in Model.ScopeOptions)
+            {
+                <label class="check">
+                    <input type="checkbox" name="scopes" value="@scope.Value" checked="@form.Scopes.Contains(scope.Value)" />
+                    <span>@scope.Name <code>@scope.Value</code>@if (scope.Description is not null) {<br /><span class="hint">@scope.Description</span>}</span>
+                </label>
+            }
+        </fieldset>
+        <p class="hint">Apps are registered without a secret and sign people in with the authorization code flow and PKCE.</p>
+        <div class="row"><button type="submit" class="btn">@(isNew ? "Add client app" : "Save changes")</button><a asp-page="./Index" class="btn quiet">Cancel</a></div>
+    </form>
+    @if (Model.App is { } app)
+    {
+        <section class="sect apart"><h2>Delete this app</h2><p>People will no longer be able to sign in to it.</p><div><a asp-page="./Delete" asp-route-id="@app.Id" class="btn quiet danger">Delete app</a></div></section>
+    }
+</div>

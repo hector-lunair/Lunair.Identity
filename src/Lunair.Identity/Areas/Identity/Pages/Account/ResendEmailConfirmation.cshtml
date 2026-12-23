@@ -1,0 +1,21 @@
+@page
+@model ResendEmailConfirmationModel
+@{
+    ViewData["Title"] = "Send the email again";
+    ViewData["MoonPhase"] = 0.4;
+}
+
+<form method="post" novalidate>
+    <div>
+        <h1>Send the email again</h1>
+        <p class="lead">We’ll send you a new link to confirm your account.</p>
+    </div>
+    @if (HttpContext.Request.Method == HttpMethods.Post && ViewData.ModelState["Input.Email"]?.Errors.Count is null or 0)
+    {
+        @* Identity gives the same answer for every address, so nobody can find out who has an account. *@
+        <p class="notice" role="status">If that account needs confirming, the email is on its way.</p>
+    }
+    <partial name="_Input" model='new InputField("Input.Email", "Email", "email", "username")' />
+    <button class="button" type="submit">Send email</button>
+    <a class="link" asp-page="./Login">Back to sign in</a>
+</form>

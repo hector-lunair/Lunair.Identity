@@ -19,6 +19,8 @@ public static class AdminArea
         services.AddScoped<SignInHistory>();
         services.AddScoped<UserAdministration>();
         services.AddScoped<RoleAdministration>();
+        services.AddScoped<ScopeAdministration>();
+        services.AddScoped<ClientAppAdministration>();
         services.AddScoped<IAuthorizationHandler, AdministratorHandler>();
         services.AddAuthorizationBuilder().AddPolicy(Policy, policy => policy
             .RequireAuthenticatedUser()

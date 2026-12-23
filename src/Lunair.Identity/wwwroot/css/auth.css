@@ -1,4 +1,4 @@
-/* Sign-in pages. Follows the "Lunair login" design; night colors follow the device setting. */
+/* Sign-in and other pages without a menu. Follows the "Lunair login" design; night colors follow the device setting. */
 @font-face { font-family: Figtree; src: url("../fonts/figtree-latin.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
 @font-face { font-family: Outfit; src: url("../fonts/outfit-latin.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
 
@@ -106,7 +106,13 @@ h1 { margin: 0; font: 500 44px/1.08 Outfit, sans-serif; }
 /* Sits on the white field, so it needs the field's dark color in both themes. */
 .password button:focus-visible { outline-color: var(--field-ink); outline-offset: -3px; }
 
-.problem { margin: 0; padding: 12px 18px; border-radius: 12px; background: var(--field); color: var(--alert); font-weight: 500; }
+.problem, .err, .notice { margin: 0; padding: 12px 18px; border-radius: 12px; background: var(--field); color: var(--alert); font-weight: 500; }
+.problem p { margin: 0; }
+.notice { color: var(--field-ink); }
+.hint { font-size: 15px; }
+.stack p { margin: 0; }
+.stack .lead { margin-top: 8px; }
+code { overflow-wrap: anywhere; }
 
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--field-ink); color-scheme: light; }
@@ -125,7 +131,9 @@ h1 { margin: 0; font: 500 44px/1.08 Outfit, sans-serif; }
     cursor: pointer;
 }
 
-.link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; }
+.button.quiet { border: 2px solid var(--act); background: transparent; color: var(--ink); }
+
+.link { padding: 0; border: 0; background: none; text-decoration: underline; cursor: pointer; align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; }
 .link:hover { text-decoration-thickness: 2px; }
 
 @media (max-width: 860px) {

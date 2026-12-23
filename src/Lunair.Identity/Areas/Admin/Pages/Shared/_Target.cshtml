@@ -7,6 +7,12 @@
     case ActivityTarget.Role:
         <a asp-area="Admin" asp-page="/Roles/Index">@Model.TargetName</a>
         break;
+    case ActivityTarget.App when Model.TargetId is not null:
+        <a asp-area="Admin" asp-page="/Apps/Index">@Model.TargetName</a>
+        break;
+    case ActivityTarget.Scope:
+        <a asp-area="Admin" asp-page="/Scopes/Index">@Model.TargetName</a>
+        break;
     default:
         <span>@Model.TargetName</span>
         break;

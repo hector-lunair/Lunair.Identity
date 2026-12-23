@@ -1,8 +1,11 @@
-﻿@page
+@page
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Privacy policy";
 }
-<h1>@ViewData["Title"]</h1>
-
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="narrow form">
+    <a asp-page="/Index" class="back">Back to your account</a>
+    <h1>Privacy policy</h1>
+    <p>Use this page to detail your site's privacy policy.</p>
+</div>

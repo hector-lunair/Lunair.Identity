@@ -1,0 +1,25 @@
+@page
+@model LogoutModel
+@{
+    var isSignedIn = User.Identity?.IsAuthenticated is true;
+    ViewData["Title"] = isSignedIn ? "Sign out" : "You’re signed out";
+    ViewData["MoonPhase"] = isSignedIn ? 0.4 : 0.04;
+}
+
+@if (isSignedIn)
+{
+    <form method="post" asp-route-returnUrl="/">
+        <div>
+            <h1>Sign out?</h1>
+            <p class="lead">You’ll need to sign in again to use Lunair.</p>
+        </div>
+        <button class="button" type="submit">Sign out</button>
+    </form>
+}
+else
+{
+    <div class="stack">
+        <h1>You’re signed out</h1>
+        <a class="button" asp-page="./Login">Sign in</a>
+    </div>
+}

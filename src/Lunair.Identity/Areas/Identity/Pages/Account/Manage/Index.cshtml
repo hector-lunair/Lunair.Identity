@@ -1,0 +1,16 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Profile";
+    ViewData["Section"] = "Profile";
+}
+<div class="narrow form">
+    <h1>Profile</h1>
+    <partial name="_StatusMessage" for="StatusMessage" />
+    <form class="form" method="post" novalidate>
+        <partial name="_FormProblem" />
+        <div class="field"><label for="username">Username</label><input id="username" type="text" value="@Model.Username" readonly /></div>
+        <partial name="_Input" model='new InputField("Input.PhoneNumber", "Phone number", "tel", "tel", "Optional.", Model.Input?.PhoneNumber)' />
+        <div class="row"><button type="submit" class="btn">Save changes</button></div>
+    </form>
+</div>

@@ -1,0 +1,46 @@
+@page
+@model TwoFactorAuthenticationModel
+@{
+    ViewData["Title"] = "Two-factor";
+    ViewData["Section"] = "TwoFactor";
+}
+<div class="narrow form">
+    <h1>Two-factor</h1>
+    <partial name="_StatusMessage" for="StatusMessage" />
+    @if (Model.Is2faEnabled)
+    {
+        @if (Model.RecoveryCodesLeft <= 3)
+        {
+            <div class="msg bad" role="alert"><div><b>You have @(Model.RecoveryCodesLeft == 0 ? "no recovery codes" : Model.RecoveryCodesLeft == 1 ? "1 recovery code" : $"{Model.RecoveryCodesLeft} recovery codes") left</b>Get new ones now, so you can still sign in if you lose your phone.</div></div>
+        }
+        <p>It’s on. You need your password and a code from your authenticator app to sign in.</p>
+        <section class="sect">
+            <h2>Recovery codes</h2>
+            <p>You have @Model.RecoveryCodesLeft left. Each one lets you sign in once without your phone.</p>
+            <div><a asp-page="./GenerateRecoveryCodes" class="btn quiet">Get new recovery codes</a></div>
+        </section>
+        <section class="sect">
+            <h2>Authenticator app</h2>
+            <p>Use this when you change phones. The key in your current app will stop working.</p>
+            <div><a asp-page="./ResetAuthenticator" class="btn quiet">Set up another app</a></div>
+        </section>
+        @if (Model.IsMachineRemembered)
+        {
+            <section class="sect">
+                <h2>This browser</h2>
+                <p>It doesn’t ask for a code when you sign in.</p>
+                <form method="post"><button type="submit" class="btn quiet">Ask for a code again</button></form>
+            </section>
+        }
+        <section class="sect apart">
+            <h2>Turn off two-factor</h2>
+            <p>Your password would be enough to sign in.</p>
+            <div><a asp-page="./Disable2fa" class="btn quiet danger">Turn off two-factor</a></div>
+        </section>
+    }
+    else
+    {
+        <p>Protect your account with a second step. After your password, you’ll enter a code from an app on your phone.</p>
+        <div><a id="enable-authenticator" asp-page="./EnableAuthenticator" class="btn">Set up two-factor</a></div>
+    }
+</div>

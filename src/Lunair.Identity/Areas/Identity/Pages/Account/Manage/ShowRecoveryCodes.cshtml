@@ -1,0 +1,18 @@
+@page
+@model ShowRecoveryCodesModel
+@{
+    ViewData["Title"] = "Save your recovery codes";
+    ViewData["Section"] = "TwoFactor";
+}
+<div class="narrow form">
+    <h1>Save your recovery codes</h1>
+    <partial name="_StatusMessage" for="StatusMessage" />
+    <p>If you lose your phone, each code lets you sign in once. Keep them somewhere safe: they won’t be shown again.</p>
+    <ul class="codes">
+        @foreach (var code in Model.RecoveryCodes ?? [])
+        {
+            <li><code class="recovery-code">@code</code></li>
+        }
+    </ul>
+    <div><a asp-page="./TwoFactorAuthentication" class="btn">I saved them</a></div>
+</div>

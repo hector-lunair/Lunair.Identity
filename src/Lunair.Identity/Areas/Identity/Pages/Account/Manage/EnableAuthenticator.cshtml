@@ -1,0 +1,29 @@
+@page
+@model EnableAuthenticatorModel
+@{
+    ViewData["Title"] = "Set up two-factor";
+    ViewData["Section"] = "TwoFactor";
+    // The name the authenticator app shows. Identity's page uses the name of its own library.
+    var appLink = Model.AuthenticatorUri?.Replace("Microsoft.AspNetCore.Identity.UI", "Lunair");
+}
+<div class="narrow form">
+    <a asp-page="./TwoFactorAuthentication" class="back">Back to two-factor</a>
+    <h1>Set up two-factor</h1>
+    <partial name="_StatusMessage" for="StatusMessage" />
+    <section class="sect">
+        <h2>1. Get an authenticator app</h2>
+        <p>Install one on your phone, such as Google Authenticator or Microsoft Authenticator. If you already use one, that works too.</p>
+    </section>
+    <section class="sect">
+        <h2>2. Add your Lunair account</h2>
+        <p>In the app, choose to enter a key by hand and type this one. Spaces and capitals don’t matter.</p>
+        <p><kbd>@Model.SharedKey</kbd></p>
+        <p>On your phone? <a href="@appLink">Open your authenticator app</a></p>
+    </section>
+    <form id="send-code" class="form" method="post" novalidate>
+        <h2>3. Enter the code it shows</h2>
+        <partial name="_FormProblem" />
+        <partial name="_Input" model='new InputField("Input.Code", "6-digit code", "text", "one-time-code")' />
+        <div class="row"><button type="submit" class="btn">Turn on two-factor</button></div>
+    </form>
+</div>

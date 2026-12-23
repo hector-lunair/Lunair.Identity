@@ -1,0 +1,13 @@
+@page
+@model ResetAuthenticatorModel
+@{
+    ViewData["Title"] = "Set up another app?";
+    ViewData["Section"] = "TwoFactor";
+}
+<div class="narrow form">
+    <a asp-page="./TwoFactorAuthentication" class="back">Back to two-factor</a>
+    <h1>Set up another app?</h1>
+    <partial name="_StatusMessage" for="StatusMessage" />
+    <p>Two-factor will be off until you finish setting up the new app. The key in your current app will stop working.</p>
+    <form class="row" method="post"><button type="submit" class="btn danger">Continue</button><a asp-page="./TwoFactorAuthentication" class="btn quiet">Cancel</a></form>
+</div>

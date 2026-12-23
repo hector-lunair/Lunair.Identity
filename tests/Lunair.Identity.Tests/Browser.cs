@@ -28,6 +28,9 @@ public sealed class Browser(HttpClient client)
             .Where(input => input.Type != "checkbox" || input.IsChecked)
             .Where(input => values.All(value => value.Name != input.Name))
             .Select(input => KeyValuePair.Create(input.Name!, input.Value))
+            .Concat(form.QuerySelectorAll<IHtmlTextAreaElement>("textarea[name]")
+                .Where(area => values.All(value => value.Name != area.Name))
+                .Select(area => KeyValuePair.Create(area.Name!, area.Value)))
             .Concat(values.Where(value => value.Value is not null).Select(value => KeyValuePair.Create(value.Name, value.Value!)))
             .ToList();
 
