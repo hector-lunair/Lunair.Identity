@@ -63,11 +63,13 @@ jobs:
           --coverage --coverage-output-format xml --coverage-output coverage.xml
 
       - name: Test the sign-in page script
-        run: >-
-          node --test --experimental-test-coverage
-          --test-reporter=spec --test-reporter-destination=stdout
-          --test-reporter=lcov --test-reporter-destination=TestResults/lcov.info
-          tests/Lunair.Identity.Tests/auth.test.mjs
+        # Sonar can only match absolute paths in the coverage report to the project's files.
+        run: |
+          node --test --experimental-test-coverage \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=lcov --test-reporter-destination=TestResults/lcov.info \
+            tests/Lunair.Identity.Tests/auth.test.mjs
+          sed -i "s|^SF:|SF:$GITHUB_WORKSPACE/|" TestResults/lcov.info
 
       - name: End analysis
         env:
