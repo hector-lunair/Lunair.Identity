@@ -1,0 +1,20 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.Options
+@attribute [AllowAnonymous]
+@inject IOptions<IdentityOptions> IdentityOptions
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Too many attempts";
+    ViewData["MoonPhase"] = 0.04;
+    var minutes = IdentityOptions.Value.Lockout.DefaultLockoutTimeSpan.TotalMinutes;
+}
+
+<div class="stack">
+    <div>
+        <h1>Too many attempts</h1>
+        <p class="lead">Sign-in is paused for @minutes minutes to protect this account. You can wait, or reset your password now.</p>
+    </div>
+    <a class="button" asp-page="./ForgotPassword">Reset password</a>
+</div>

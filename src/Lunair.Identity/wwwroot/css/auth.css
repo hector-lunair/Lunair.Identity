@@ -1,0 +1,133 @@
+/* Sign-in pages. Follows the "Lunair login" design; night colors follow the device setting. */
+@font-face { font-family: Figtree; src: url("../fonts/figtree-latin.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: Outfit; src: url("../fonts/outfit-latin.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
+
+:root {
+    --ink: #0B2239;
+    --sky: #86B6E4;
+    --low: #BCD9F0;
+    --shade: #7DAEDD;
+    --moon: #FFFFFF;
+    --sea: #D5E4F0;
+    --act: #0B2239;
+    --act-ink: #FFFFFF;
+    --field: #FFFFFF;
+    --field-ink: #0B2239;
+    --alert: #A3142B;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ink: #EAF2FA;
+        --sky: #14263D;
+        --low: #27476B;
+        --shade: #1D3552;
+        --moon: #F3F7FB;
+        --sea: #CBD9E6;
+        --act: #BCD9F0;
+        --act-ink: #0B2239;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 28px clamp(24px, 5vw, 72px) 36px;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(var(--sky), var(--low));
+    color: var(--ink);
+    font: 400 17px/1.5 Figtree, system-ui, sans-serif;
+}
+
+button, input { font: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+.brand { display: flex; align-items: center; gap: 10px; font: 500 25px/1 Outfit, sans-serif; }
+
+main {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    gap: 20px clamp(32px, 6vw, 96px);
+}
+
+.moon { flex: 999 1 440px; min-width: 0; height: clamp(190px, 52vw, 680px); }
+.moon svg { display: block; width: 100%; height: 100%; }
+.moon-shade { fill: var(--shade); opacity: 0.5; }
+.moon-light { fill: var(--moon); }
+.moon-sea { fill: var(--sea); }
+
+.panel { flex: 1 1 340px; min-width: 0; max-width: 440px; margin-inline: auto; }
+.panel form, .stack { display: flex; flex-direction: column; gap: 20px; }
+
+h1 { margin: 0; font: 500 44px/1.08 Outfit, sans-serif; }
+.lead { margin: 8px 0 0; overflow-wrap: anywhere; }
+.account { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; overflow-wrap: anywhere; }
+
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field label { font-weight: 600; }
+
+.input {
+    width: 100%;
+    height: 56px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--field-ink);
+    color-scheme: light;
+}
+
+.input-code { height: 72px; font: 400 32px/1 Outfit, sans-serif; letter-spacing: 0.2em; font-variant-numeric: tabular-nums; }
+.input-recovery { font-size: 24px; letter-spacing: 0.08em; }
+
+.password { position: relative; color: var(--field-ink); }
+.password .input { padding-right: 84px; }
+.password button {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    height: 44px;
+    min-width: 64px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+/* Sits on the white field, so it needs the field's dark color in both themes. */
+.password button:focus-visible { outline-color: var(--field-ink); outline-offset: -3px; }
+
+.problem { margin: 0; padding: 12px 18px; border-radius: 12px; background: var(--field); color: var(--alert); font-weight: 500; }
+
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--field-ink); color-scheme: light; }
+
+.button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 56px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--act);
+    color: var(--act-ink);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; }
+.link:hover { text-decoration-thickness: 2px; }
+
+@media (max-width: 860px) {
+    main { align-content: flex-start; }
+}

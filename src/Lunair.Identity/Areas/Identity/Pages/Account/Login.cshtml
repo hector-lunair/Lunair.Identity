@@ -1,0 +1,59 @@
+@page
+@model LoginModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = Model.AskForPassword ? "Enter your password" : "Sign in";
+    ViewData["MoonPhase"] = Model.AskForPassword ? 0.4 : 0.14;
+}
+
+@if (!Model.AskForPassword)
+{
+    <form method="post" asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+        <div>
+            <h1>Sign in</h1>
+            <p class="lead">@(Model.ClientName is null ? "with your Lunair account" : $"to continue to {Model.ClientName}")</p>
+        </div>
+        <div class="field">
+            <label for="email">Email</label>
+            <input class="input" id="email" name="Email" type="email" value="@Model.Email" autocomplete="username" aria-describedby="problem" aria-invalid="@(Model.Problem is null ? null : "true")" autofocus />
+        </div>
+        @if (Model.Problem is not null)
+        {
+            <p class="problem" id="problem" role="alert">@Model.Problem</p>
+        }
+        <button class="button" type="submit">Continue</button>
+        <a class="link" asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a>
+    </form>
+}
+else
+{
+    <form method="post" asp-page="./Login" asp-page-handler="Password" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+        <div>
+            <h1>Enter your password</h1>
+            <div class="account">
+                <span>@Model.Email</span>
+                <a class="link" asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Change</a>
+            </div>
+        </div>
+        @* Hidden, but still lets password managers match the password to the account. *@
+        <input name="Email" type="email" value="@Model.Email" autocomplete="username" aria-label="Email" readonly hidden />
+        <div class="field">
+            <label for="password">Password</label>
+            <div class="password">
+                <input class="input" id="password" name="Password" type="password" autocomplete="current-password" aria-describedby="problem" aria-invalid="@(Model.Problem is null ? null : "true")" autofocus />
+                <button type="button" data-toggle-password="password" aria-label="Show password" hidden>Show</button>
+            </div>
+        </div>
+        @if (Model.Problem is not null)
+        {
+            <p class="problem" id="problem" role="alert">@Model.Problem</p>
+        }
+        @if (Model.NeedsConfirmation)
+        {
+            <a class="link" asp-page="./ResendEmailConfirmation">Send the confirmation email again</a>
+        }
+        <label class="check"><input name="RememberMe" type="checkbox" value="true" checked="@Model.RememberMe" />Keep me signed in on this device</label>
+        <button class="button" type="submit">Sign in</button>
+        <a class="link" asp-page="./ForgotPassword">Forgot your password?</a>
+    </form>
+}

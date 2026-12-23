@@ -5,6 +5,7 @@ Backend for Lunair. It currently contains the identity provider. The APIs and th
 | Path | Contents |
 |---|---|
 | `src/Lunair.Identity` | OpenID Connect server: OpenIddict, ASP.NET Core Identity and the login pages |
+| `tests/Lunair.Identity.Tests` | Tests for signing in and the OpenID Connect flow |
 | `compose.yaml` | PostgreSQL for local development |
 
 ## Run locally
@@ -22,6 +23,17 @@ Open <https://localhost:7204>. In Development, the app applies migrations and re
 There is no email sender yet, so after you register, the confirmation link is shown on the page.
 
 To stop the database, run `docker compose down`. Adding `-v` also **deletes its data**.
+
+## Run the tests
+
+Docker must be running: the tests start a temporary PostgreSQL container, so they never touch your local database.
+
+```sh
+dotnet test --solution Lunair.slnx
+node --test tests/Lunair.Identity.Tests/auth.test.mjs   # the sign-in pages' script
+```
+
+GitHub Actions also runs them, with a SonarQube Cloud analysis, on pull requests and pushes to `main`.
 
 ## Connect a client
 

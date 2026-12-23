@@ -99,7 +99,7 @@ app.MapControllers();
 app.MapRazorPages()
    .WithStaticAssets();
 
-app.Run();
+await app.RunAsync();
 
 string GetRequiredSetting(string key) =>
     builder.Configuration[key] is { Length: > 0 } value
