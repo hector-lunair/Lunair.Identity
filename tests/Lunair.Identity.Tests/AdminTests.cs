@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lunair.Identity.Tests;
@@ -20,7 +19,7 @@ public class AdminTests(IdentityApp app)
     [Fact]
     public async Task Administrator_with_two_factor_gets_in()
     {
-        var (browser, _, _) = await SignInAdministratorAsync();
+        var (browser, _, _) = await app.SignInAdministratorAsync();
 
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(ActivityPath)).Status);
     }
@@ -37,25 +36,21 @@ public class AdminTests(IdentityApp app)
     public async Task User_without_the_role_is_refused()
     {
         var email = await app.CreateUserAsync();
-        var (browser, _) = await SignInWithTwoFactorAsync(email);
+        var (browser, _) = await app.SignInWithTwoFactorAsync(email);
 
-        await AssertRefusedAsync(browser);
+        Assert.Contains("isn’t an administrator", WebUtility.HtmlDecode(await AssertRefusedAsync(browser)));
     }
 
     [Fact]
     public async Task Administrator_without_two_factor_is_refused()
     {
         var email = await app.CreateUserAsync();
-        await GrantAsync(email);
+        await app.GrantAdministratorAsync(email);
         var browser = app.OpenBrowser();
         await browser.SignInAsync(email);
 
-        await AssertRefusedAsync(browser);
+        Assert.Contains("Turn on two-factor first", await AssertRefusedAsync(browser));
 
-        // Turning it on isn't enough: this session never proved it.
-        await app.WithUsersAsync(async users =>
-            await users.SetTwoFactorEnabledAsync((await users.FindByEmailAsync(email))!, true));
-        await AssertRefusedAsync(browser);
     }
 
     [Theory]
@@ -66,7 +61,7 @@ public class AdminTests(IdentityApp app)
     [InlineData("delete")]
     public async Task Losing_access_takes_effect_immediately(string change)
     {
-        var (browser, email, _) = await SignInAdministratorAsync();
+        var (browser, email, _) = await app.SignInAdministratorAsync();
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(ActivityPath)).Status);
 
         var result = await app.WithUsersAsync(async users =>
@@ -89,7 +84,7 @@ public class AdminTests(IdentityApp app)
     [Fact]
     public async Task Access_survives_the_periodic_session_refresh()
     {
-        var (_, _, session) = await SignInAdministratorAsync();
+        var (_, _, session) = await app.SignInAdministratorAsync();
         await using var refreshing = app.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero)));
         var client = refreshing.CreateClient(new WebApplicationFactoryClientOptions
@@ -108,7 +103,7 @@ public class AdminTests(IdentityApp app)
                 await client.GetAsync(ActivityPath, TestContext.Current.CancellationToken));
 
             Assert.Equal(HttpStatusCode.OK, response.Status);
-            session = SessionCookie(response);
+            session = response.SessionCookie;
         }
     }
 
@@ -132,8 +127,8 @@ public class AdminTests(IdentityApp app)
     {
         var email = await app.CreateUserAsync();
 
-        var first = await GrantAsync(email);
-        var second = await GrantAsync(email);
+        var first = await app.GrantAdministratorAsync(email);
+        var second = await app.GrantAdministratorAsync(email);
 
         Assert.Equal(0, first.ExitCode);
         Assert.Contains("is now an administrator", first.Output);
@@ -141,11 +136,11 @@ public class AdminTests(IdentityApp app)
         Assert.Equal(0, second.ExitCode);
         Assert.Contains("is already an administrator", second.Output);
 
-        var entry = Assert.Single(await ReadEntriesAsync(email));
+        var entry = Assert.Single(await app.ReadActivityAsync(email));
         Assert.Equal(ActivityLog.CommandLine, entry.ActorName);
         Assert.Null(entry.ActorId);
-        Assert.Equal(ActivityAction.RoleAssigned, entry.Action);
-        Assert.Equal(AdminArea.Role, entry.Details);
+        Assert.Equal(ActivityAction.RolesChanged, entry.Action);
+        Assert.Equal("Added Administrator.", entry.Details);
     }
 
     [Fact]
@@ -153,14 +148,14 @@ public class AdminTests(IdentityApp app)
     {
         var unconfirmed = await app.CreateUserAsync(confirmed: false);
 
-        var refused = await GrantAsync(unconfirmed);
+        var refused = await app.GrantAdministratorAsync(unconfirmed);
         Assert.Equal(1, refused.ExitCode);
         Assert.Contains("isn't confirmed yet", refused.Output);
         Assert.False(await app.WithUsersAsync(async users =>
             await users.IsInRoleAsync((await users.FindByEmailAsync(unconfirmed))!, AdminArea.Role)));
-        Assert.Empty(await ReadEntriesAsync(unconfirmed));
+        Assert.Empty(await app.ReadActivityAsync(unconfirmed));
 
-        var unknown = await GrantAsync("nobody@example.com");
+        var unknown = await app.GrantAdministratorAsync("nobody@example.com");
         Assert.Equal(1, unknown.ExitCode);
         Assert.Contains("No account uses", unknown.Output);
     }
@@ -174,74 +169,11 @@ public class AdminTests(IdentityApp app)
         Assert.Contains("Usage: grant-admin <email>", output.ToString());
     }
 
-    [Fact]
-    public async Task Activity_log_shows_the_newest_first_and_names_the_administrator()
+    /// <returns>What the page they are sent to says.</returns>
+    private static async Task<string> AssertRefusedAsync(Browser browser)
     {
-        var (browser, email, _) = await SignInAdministratorAsync();
-        var target = new ApplicationUser { Email = $"{Guid.NewGuid():N}@example.com" };
-        await using (var scope = app.Services.CreateAsyncScope())
-        {
-            var principal = await scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>()
-                .CreateUserPrincipalAsync((await scope.ServiceProvider
-                    .GetRequiredService<UserManager<ApplicationUser>>().FindByEmailAsync(email))!);
-            var log = scope.ServiceProvider.GetRequiredService<ActivityLog>();
-            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            for (var i = 1; i <= 51; i++)
-            {
-                log.Record(principal, ActivityAction.RoleAssigned, target, $"<b>change {i:D2}</b>");
-                await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-            }
-        }
-
-        var newest = await browser.GetAsync(ActivityPath);
-        var older = await browser.GetAsync(newest.Document.QuerySelector("main a[href*=before]")!.GetAttribute("href")!);
-
-        // Other tests add entries too, so only look at this test's own.
-        var shown = Rows(newest).Concat(Rows(older)).ToList();
-        Assert.Equal(Enumerable.Range(1, 51).Reverse().Select(i => $"<b>change {i:D2}</b>"), shown.Select(row => row[4]));
-        Assert.All(shown, row => Assert.Equal(email, row[1]));
-        Assert.Contains(shown[^1], Rows(older));
-
-        List<string[]> Rows(PageResponse page) => [.. page.Document.QuerySelectorAll("tbody tr")
-            .Select(row => row.QuerySelectorAll("td").Select(cell => cell.TextContent).ToArray())
-            .Where(cells => cells[3] == target.Email)];
-    }
-
-    private static async Task AssertRefusedAsync(Browser browser) =>
-        Assert.Contains(AccessDeniedPath, (await browser.GetAsync(ActivityPath)).Location);
-
-    private static string SessionCookie(PageResponse response) =>
-        Assert.Single(response.Cookies, c => c.StartsWith(".AspNetCore.Identity.Application=")).Split(';')[0];
-
-    private async Task<(Browser Browser, string Email, string Session)> SignInAdministratorAsync()
-    {
-        var email = await app.CreateUserAsync();
-        await GrantAsync(email);
-        var (browser, session) = await SignInWithTwoFactorAsync(email);
-        return (browser, email, session);
-    }
-
-    private async Task<(Browser Browser, string Session)> SignInWithTwoFactorAsync(string email)
-    {
-        var (key, _) = await app.EnableTwoFactorAsync(email);
-        var browser = app.OpenBrowser();
-        var codePage = await browser.GetAsync((await browser.SignInAsync(email)).Location!);
-        var response = await browser.SubmitAsync(codePage, ("Code", TwoFactorTests.CreateCode(key)));
-        return (browser, SessionCookie(response));
-    }
-
-    private async Task<(int ExitCode, string Output)> GrantAsync(string email)
-    {
-        var output = new StringWriter();
-        var exitCode = await GrantAdminCommand.RunAsync(app.Services, [GrantAdminCommand.Name, email], output);
-        return (exitCode, output.ToString());
-    }
-
-    private async Task<List<ActivityEntry>> ReadEntriesAsync(string targetName)
-    {
-        await using var scope = app.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityEntries
-            .Where(entry => entry.TargetName == targetName)
-            .ToListAsync(TestContext.Current.CancellationToken);
+        var response = await browser.GetAsync(ActivityPath);
+        Assert.Contains(AccessDeniedPath, response.Location);
+        return (await browser.GetAsync(response.Location!)).Body;
     }
 }

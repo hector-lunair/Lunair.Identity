@@ -1,0 +1,43 @@
+@page
+@model Lunair.Identity.Areas.Admin.Pages.Roles.IndexModel
+@{
+    ViewData["Title"] = "Roles";
+    ViewData["Section"] = "Roles";
+}
+<h1>Roles</h1>
+<partial name="_Message" />
+<form method="post" class="form">
+    <div class="filters short">
+        <div class="field wide"><label for="name">New role name</label><input id="name" name="name" type="text" maxlength="@RoleAdministration.MaxNameLength" value="@Model.Name" aria-describedby="problem" aria-invalid="@(Model.Problem is null ? null : "true")" /></div>
+        <button type="submit" class="btn">Create role</button>
+    </div>
+    @if (Model.Problem is not null)
+    {
+        <p class="err" id="problem" role="alert">@Model.Problem</p>
+    }
+</form>
+<table class="list" aria-label="Roles">
+    <thead><tr><th scope="col" style="width: 38%">Role</th><th scope="col" style="width: 24%">Users</th><th scope="col" style="width: 38%">Actions</th></tr></thead>
+    <tbody>
+        @foreach (var (role, users) in Model.Roles)
+        {
+            <tr>
+                <th scope="row">@role.Name</th>
+                <td data-label="Users"><a asp-page="/Users/Index" asp-route-role="@role.Id">@users.ToCount("user")</a></td>
+                <td data-label="Actions">
+                    @if (RoleAdministration.IsBuiltIn(role))
+                    {
+                        <span class="muted">Built in, can’t be changed</span>
+                    }
+                    else
+                    {
+                        <span class="row">
+                            <a asp-page="./Rename" asp-route-id="@role.Id" aria-label="Rename @role.Name">Rename</a>
+                            <a asp-page="./Delete" asp-route-id="@role.Id" aria-label="Delete @role.Name">Delete</a>
+                        </span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

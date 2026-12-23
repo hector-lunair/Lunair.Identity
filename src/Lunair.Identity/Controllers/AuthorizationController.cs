@@ -33,7 +33,12 @@ public class AuthorizationController(
         var tempData = tempDataFactory.GetTempData(HttpContext);
 
         var result = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
-        var user = result.Succeeded ? await userManager.GetUserAsync(result.Principal) : null;
+        // Also refuses sessions that were signed out everywhere, or whose account is locked.
+        var user = result.Succeeded ? await signInManager.ValidateSecurityStampAsync(result.Principal) : null;
+        if (user is not null && await userManager.IsLockedOutAsync(user))
+        {
+            user = null;
+        }
 
         var returnUrl = Request.PathBase + Request.Path + QueryString.Create(
             Request.HasFormContentType ? Request.Form : Request.Query);

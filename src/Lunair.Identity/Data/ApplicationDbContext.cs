@@ -16,6 +16,13 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         base.OnModelCreating(builder);
 
-        builder.Entity<ActivityEntry>().Property(entry => entry.Action).HasConversion<string>();
+        builder.Entity<ActivityEntry>(entry =>
+        {
+            entry.Property(e => e.Action).HasConversion<string>();
+            entry.Property(e => e.TargetKind).HasConversion<string>();
+            entry.HasIndex(e => e.OccurredAt);
+            entry.HasIndex(e => e.ActorId);
+            entry.HasIndex(e => e.TargetId);
+        });
     }
 }

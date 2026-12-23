@@ -1,12 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using Lunair.Identity.Administration;
 using Lunair.Identity.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.WebUtilities;
-using OpenIddict.Abstractions;
+using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
 
 namespace Lunair.Identity.Areas.Identity.Pages.Account;
 
@@ -15,7 +15,7 @@ namespace Lunair.Identity.Areas.Identity.Pages.Account;
 public class LoginModel(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
-    IOpenIddictApplicationManager applicationManager) : PageModel
+    SignInHistory history) : PageModel
 {
     [BindProperty]
     public string? Email { get; set; }
@@ -69,11 +69,17 @@ public class LoginModel(
             return Page();
         }
 
+        var user = await userManager.FindByNameAsync(Email!);
+        var wasLockedOut = user is not null && await userManager.IsLockedOutAsync(user);
         var result = await signInManager.PasswordSignInAsync(Email!, Password, RememberMe, lockoutOnFailure: true);
+        if (user is not null)
+        {
+            await history.RecordAsync(user, wasLockedOut, result, GetLocalReturnUrl());
+        }
 
         if (result.Succeeded)
         {
-            return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : "~/");
+            return LocalRedirect(GetLocalReturnUrl() ?? "~/");
         }
 
         if (result.RequiresTwoFactor)
@@ -88,7 +94,7 @@ public class LoginModel(
 
         if (result.IsNotAllowed)
         {
-            return await HandleUnconfirmedAccountAsync();
+            return await HandleUnconfirmedAccountAsync(user);
         }
 
         Problem = "That email and password don’t match. Try again.";
@@ -97,9 +103,8 @@ public class LoginModel(
 
     // Identity stops at an unconfirmed account before it checks the password. Check it here, and count
     // failures, so that only the account's owner learns that the account exists.
-    private async Task<IActionResult> HandleUnconfirmedAccountAsync()
+    private async Task<IActionResult> HandleUnconfirmedAccountAsync(ApplicationUser? user)
     {
-        var user = await userManager.FindByNameAsync(Email!);
         if (user is not null)
         {
             if (await userManager.IsLockedOutAsync(user))
@@ -115,7 +120,10 @@ public class LoginModel(
             }
 
             await userManager.AccessFailedAsync(user);
-            if (await userManager.IsLockedOutAsync(user))
+            var isLockedOut = await userManager.IsLockedOutAsync(user);
+            await history.RecordAsync(user, wasLockedOut: false,
+                isLockedOut ? SignInResult.LockedOut : SignInResult.Failed, GetLocalReturnUrl());
+            if (isLockedOut)
             {
                 return RedirectToPage("./Lockout");
             }
@@ -131,20 +139,7 @@ public class LoginModel(
         return !string.IsNullOrEmpty(Email) && new EmailAddressAttribute().IsValid(Email);
     }
 
-    // Finds the app the user is signing in to, when an app sent them here.
-    private async Task<string?> GetClientNameAsync()
-    {
-        if (!Url.IsLocalUrl(ReturnUrl) || ReturnUrl.IndexOf('?') is not (> 0 and var queryStart))
-        {
-            return null;
-        }
+    private string? GetLocalReturnUrl() => Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : null;
 
-        var clientId = QueryHelpers.ParseQuery(ReturnUrl[queryStart..])[OpenIddictConstants.Parameters.ClientId].ToString();
-        if (string.IsNullOrEmpty(clientId) || await applicationManager.FindByClientIdAsync(clientId) is not { } application)
-        {
-            return null;
-        }
-
-        return await applicationManager.GetLocalizedDisplayNameAsync(application);
-    }
+    private Task<string?> GetClientNameAsync() => history.GetClientNameAsync(GetLocalReturnUrl());
 }

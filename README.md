@@ -37,7 +37,11 @@ GitHub Actions also runs them, with a SonarQube Cloud analysis, on pull requests
 
 ## Administration
 
-The Admin area only opens for accounts with the `Admin` role that signed in with two-factor. So far it has the activity log, at `/Admin/Activity`.
+The Admin area, at `/Admin`, manages users and roles and shows the activity log. It only opens for accounts with the `Administrator` role that signed in with two-factor.
+
+- Locking an account or signing it out everywhere ends its sessions at once, but apps can keep using their current access token until it expires, for up to an hour. Role changes reach apps the same way.
+- The last administrator can't be locked or lose the role.
+- The activity log keeps email addresses, also after an account is deleted.
 
 To make an existing account an administrator:
 

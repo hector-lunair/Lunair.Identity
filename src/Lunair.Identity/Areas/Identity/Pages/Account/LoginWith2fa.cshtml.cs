@@ -1,9 +1,11 @@
+using Lunair.Identity.Administration;
 using Lunair.Identity.Data;
 using Microsoft.AspNetCore.Identity;
 
 namespace Lunair.Identity.Areas.Identity.Pages.Account;
 
-public class LoginWith2faModel(SignInManager<ApplicationUser> signInManager) : TwoFactorPageModel(signInManager)
+public class LoginWith2faModel(SignInManager<ApplicationUser> signInManager, SignInHistory history)
+    : TwoFactorPageModel(signInManager, history)
 {
     protected override string WrongCodeMessage => "That code isn’t right. Try the newest one in your app.";
 

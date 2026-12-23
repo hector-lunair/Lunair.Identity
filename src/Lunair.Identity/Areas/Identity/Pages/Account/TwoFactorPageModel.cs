@@ -1,3 +1,4 @@
+using Lunair.Identity.Administration;
 using Lunair.Identity.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -9,7 +10,8 @@ namespace Lunair.Identity.Areas.Identity.Pages.Account;
 
 /// <summary>What the authenticator and recovery code pages share. Both come after the password step.</summary>
 [AllowAnonymous]
-public abstract class TwoFactorPageModel(SignInManager<ApplicationUser> signInManager) : PageModel
+public abstract class TwoFactorPageModel(
+    SignInManager<ApplicationUser> signInManager, SignInHistory history) : PageModel
 {
     [BindProperty]
     public string? Code { get; set; }
@@ -27,24 +29,29 @@ public abstract class TwoFactorPageModel(SignInManager<ApplicationUser> signInMa
     protected abstract string WrongCodeMessage { get; }
 
     public async Task<IActionResult> OnGetAsync() =>
-        await HasPassedPasswordStepAsync() ? Page() : BackToLogin();
+        await signInManager.GetTwoFactorAuthenticationUserAsync() is null ? BackToLogin() : Page();
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (!await HasPassedPasswordStepAsync())
+        // The password step expires after a few minutes.
+        if (await signInManager.GetTwoFactorAuthenticationUserAsync() is not { } user)
         {
             return BackToLogin();
         }
 
+        var wasLockedOut = await signInManager.UserManager.IsLockedOutAsync(user);
         var result = await SignInWithCodeAsync();
         if (result is null)
         {
             return Page();
         }
 
+        var localReturnUrl = Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : null;
+        await history.RecordAsync(user, wasLockedOut, result, localReturnUrl);
+
         if (result.Succeeded)
         {
-            return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : "~/");
+            return LocalRedirect(localReturnUrl ?? "~/");
         }
 
         if (result.IsLockedOut)
@@ -58,10 +65,6 @@ public abstract class TwoFactorPageModel(SignInManager<ApplicationUser> signInMa
 
     /// <summary>Returns null, and sets <see cref="Problem"/>, if the code isn't worth checking.</summary>
     protected abstract Task<SignInResult?> SignInWithCodeAsync();
-
-    // The password step expires after a few minutes.
-    private async Task<bool> HasPassedPasswordStepAsync() =>
-        await signInManager.GetTwoFactorAuthenticationUserAsync() is not null;
 
     private RedirectToPageResult BackToLogin() => RedirectToPage("./Login", new { ReturnUrl });
 }

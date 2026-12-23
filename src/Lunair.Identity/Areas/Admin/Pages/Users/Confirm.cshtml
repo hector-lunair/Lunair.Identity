@@ -1,0 +1,34 @@
+@page "{id}/{change}"
+@model Lunair.Identity.Areas.Admin.Pages.Users.ConfirmModel
+@{
+    var (title, button) = Model.Change switch
+    {
+        ConfirmModel.Kind.Lock => ($"Lock {Model.Email}?", "Lock account"),
+        ConfirmModel.Kind.ResetTwoFactor => ("Reset two-factor?", "Reset two-factor"),
+        _ => ("Sign out everywhere?", "Sign out everywhere")
+    };
+    ViewData["Title"] = title;
+    ViewData["Section"] = "Users";
+}
+@using Lunair.Identity.Areas.Admin.Pages.Users
+<div class="narrow form">
+    <a asp-page="./Details" asp-route-id="@Model.Id" class="back">Back to user</a>
+    <h1>@title</h1>
+    @switch (Model.Change)
+    {
+        case ConfirmModel.Kind.Lock:
+            <p>They won’t be able to sign in until someone unlocks the account. Apps they’re using now can keep working for up to an hour.</p>
+            break;
+        case ConfirmModel.Kind.ResetTwoFactor:
+            <p>@Model.Email will sign in with only a password until they set it up again. Their authenticator app and recovery codes will stop working.</p>
+            <p>Check that the request really came from them first.</p>
+            break;
+        default:
+            <p>@Model.Email will have to sign in again in every app. Apps they’re using now can keep working for up to an hour.</p>
+            break;
+    }
+    <form class="row" method="post">
+        <button type="submit" class="btn danger">@button</button>
+        <a asp-page="./Details" asp-route-id="@Model.Id" class="btn quiet">Cancel</a>
+    </form>
+</div>

@@ -1,4 +1,6 @@
+using Lunair.Identity.Administration;
 using Lunair.Identity.Data;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,23 +8,82 @@ namespace Lunair.Identity.Areas.Admin.Pages;
 
 public class ActivityModel(ApplicationDbContext db) : PageModel
 {
-    private const int PageSize = 50;
-
-    public IReadOnlyList<ActivityEntry> Entries { get; private set; } = [];
-
-    /// <summary>Where the next page starts, or null on the last one.</summary>
-    public long? OlderThan { get; private set; }
-
-    public async Task OnGetAsync(long? before, CancellationToken cancellationToken)
+    public enum Kind
     {
-        // Reads one extra entry to know whether there are older ones.
-        var entries = await db.ActivityEntries.AsNoTracking()
-            .Where(entry => before == null || entry.Id < before)
-            .OrderByDescending(entry => entry.Id)
-            .Take(PageSize + 1)
-            .ToListAsync(cancellationToken);
+        SignIns,
+        FailedSignIns,
+        AccountChanges,
+        RoleChanges
+    }
 
-        Entries = [.. entries.Take(PageSize)];
-        OlderThan = entries.Count > PageSize ? Entries[^1].Id : null;
+    private static readonly Dictionary<Kind, ActivityAction[]> Actions = new()
+    {
+        [Kind.SignIns] = [ActivityAction.SignedIn],
+        [Kind.FailedSignIns] = [ActivityAction.SignInFailed],
+        [Kind.AccountChanges] =
+        [
+            ActivityAction.AccountLocked, ActivityAction.AccountUnlocked,
+            ActivityAction.TwoFactorReset, ActivityAction.SignedOutEverywhere
+        ],
+        [Kind.RoleChanges] =
+        [
+            ActivityAction.RolesChanged, ActivityAction.RoleCreated,
+            ActivityAction.RoleRenamed, ActivityAction.RoleDeleted
+        ]
+    };
+
+    /// <summary>Part of who did it, or of the affected item.</summary>
+    [BindProperty(SupportsGet = true)]
+    public string? Who { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public Kind? What { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public DateOnly? From { get; set; }
+
+    /// <summary>The last day to include.</summary>
+    [BindProperty(SupportsGet = true)]
+    public DateOnly? To { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public int P { get; set; } = 1;
+
+    public bool HasFilters => !string.IsNullOrWhiteSpace(Who) || What is not null || From is not null || To is not null;
+    public IReadOnlyList<ActivityEntry> Entries { get; private set; } = [];
+    public Pager Pager { get; private set; } = null!;
+
+    public async Task OnGetAsync(CancellationToken cancellationToken)
+    {
+        var entries = db.ActivityEntries.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(Who))
+        {
+            var who = Who.Trim().ToUpperInvariant();
+            entries = entries.Where(e => e.ActorName.ToUpper().Contains(who) || e.TargetName.ToUpper().Contains(who));
+        }
+
+        if (What is { } what)
+        {
+            var actions = Actions[what];
+            entries = entries.Where(e => actions.Contains(e.Action));
+        }
+
+        if (From is { } from)
+        {
+            var start = new DateTimeOffset(from, TimeOnly.MinValue, TimeSpan.Zero);
+            entries = entries.Where(e => e.OccurredAt >= start);
+        }
+
+        if (To is { } to && to < DateOnly.MaxValue)
+        {
+            var end = new DateTimeOffset(to.AddDays(1), TimeOnly.MinValue, TimeSpan.Zero);
+            entries = entries.Where(e => e.OccurredAt < end);
+        }
+
+        Pager = Pager.Create(P, await entries.CountAsync(cancellationToken), "event", new()
+        {
+            ["who"] = Who, ["what"] = What?.ToString(), ["from"] = From?.ToString("O"), ["to"] = To?.ToString("O")
+        });
+        Entries = await entries.OrderByDescending(e => e.Id).Skip(Pager.Skip).Take(Pager.PageSize).ToListAsync(cancellationToken);
     }
 }

@@ -1,8 +1,10 @@
 using System.Security.Cryptography.X509Certificates;
 using Lunair.Identity.Administration;
+using Lunair.Identity.Areas.Identity;
 using Lunair.Identity.Data;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Quartz;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -30,7 +32,8 @@ builder.Services.AddDataProtection()
     .PersistKeysToDbContext<ApplicationDbContext>();
 
 builder.Services.AddControllers();
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options => options.Conventions.AddAreaFolderApplicationModelConvention(
+    "Identity", "/Account/Manage", page => page.Filters.Add(new TypeFilterAttribute<AccountSettingsSessionFilter>())));
 builder.Services.AddAdminArea();
 
 // Runs OpenIddict's periodic cleanup of expired tokens and authorizations.

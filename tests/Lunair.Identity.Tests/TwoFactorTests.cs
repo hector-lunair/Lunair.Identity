@@ -2,6 +2,9 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lunair.Identity.Tests;
 
@@ -20,6 +23,42 @@ public class TwoFactorTests(IdentityApp app)
 
         Assert.Equal(HttpStatusCode.Redirect, response.Status);
         Assert.Equal("/Privacy", response.Location);
+    }
+
+    [Fact]
+    public async Task Setting_it_up_shows_the_recovery_codes_even_if_the_session_is_checked_right_then()
+    {
+        await using var strict = app.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.PostConfigure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero)));
+        var browser = IdentityApp.OpenBrowser(strict);
+        var email = await app.CreateUserAsync();
+        await browser.SignInAsync(email);
+
+        var setup = await browser.GetAsync("/Identity/Account/Manage/EnableAuthenticator");
+        var key = setup.Document.QuerySelector("kbd")!.TextContent.Replace(" ", "").ToUpperInvariant();
+        var done = await browser.SubmitFormAsync(setup, "form#send-code", ("Input.Code", CreateCode(key)));
+        var codes = await browser.GetAsync(done.Location!);
+
+        Assert.Equal(HttpStatusCode.OK, codes.Status);
+        Assert.Equal(10, codes.Document.QuerySelectorAll("code.recovery-code").Length);
+
+        // This session never proved the second step, so it still can't open the Admin area.
+        await app.GrantAdministratorAsync(email);
+        var refused = await browser.GetAsync((await browser.GetAsync("/Admin/Users")).Location!);
+        Assert.Contains("Sign in again to continue", refused.Body);
+    }
+
+    [Fact]
+    public async Task Account_settings_refuse_a_session_that_was_signed_out_everywhere()
+    {
+        var email = await app.CreateUserAsync();
+        var browser = app.OpenBrowser();
+        await browser.SignInAsync(email);
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/Identity/Account/Manage/Email")).Status);
+
+        await app.WithUsersAsync(async users => await users.UpdateSecurityStampAsync((await users.FindByEmailAsync(email))!));
+
+        Assert.Contains(Browser.LoginPath, (await browser.GetAsync("/Identity/Account/Manage/Email")).Location);
     }
 
     [Theory]

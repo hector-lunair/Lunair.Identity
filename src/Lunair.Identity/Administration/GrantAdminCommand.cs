@@ -47,12 +47,12 @@ public static class GrantAdminCommand
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         if (!await roles.RoleExistsAsync(AdminArea.Role))
         {
-            ThrowIfFailed(await roles.CreateAsync(new IdentityRole(AdminArea.Role)));
+            (await roles.CreateAsync(new IdentityRole(AdminArea.Role))).ThrowIfFailed();
         }
 
-        ThrowIfFailed(await users.AddToRoleAsync(user, AdminArea.Role));
+        (await users.AddToRoleAsync(user, AdminArea.Role)).ThrowIfFailed();
         scope.ServiceProvider.GetRequiredService<ActivityLog>()
-            .Record(administrator: null, ActivityAction.RoleAssigned, user, AdminArea.Role);
+            .Record(administrator: null, ActivityAction.RolesChanged, user, $"Added {AdminArea.Role}.");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
 
@@ -64,13 +64,5 @@ public static class GrantAdminCommand
         }
 
         return 0;
-    }
-
-    private static void ThrowIfFailed(IdentityResult result)
-    {
-        if (!result.Succeeded)
-        {
-            throw new InvalidOperationException(string.Join(" ", result.Errors.Select(error => error.Description)));
-        }
     }
 }

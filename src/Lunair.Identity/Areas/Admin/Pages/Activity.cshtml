@@ -2,43 +2,48 @@
 @model ActivityModel
 @{
     ViewData["Title"] = "Activity log";
+    ViewData["Section"] = "Activity";
 }
 <h1>Activity log</h1>
-
-@if (Model.Entries.Count == 0)
+<form class="filters" role="search" method="get">
+    <div class="field wide"><label for="who">Who or affected item</label><input id="who" name="who" type="search" value="@Model.Who" /></div>
+    <div class="field">
+        <label for="what">What</label>
+        <select id="what" name="what" asp-for="What">
+            <option value="">Anything</option>
+            <option value="@ActivityModel.Kind.SignIns">Sign-ins</option>
+            <option value="@ActivityModel.Kind.FailedSignIns">Failed sign-ins</option>
+            <option value="@ActivityModel.Kind.AccountChanges">Account changes</option>
+            <option value="@ActivityModel.Kind.RoleChanges">Role changes</option>
+        </select>
+    </div>
+    <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="@Model.From?.ToString("O")" /></div>
+    <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="@Model.To?.ToString("O")" /></div>
+    <button type="submit" class="btn quiet">Apply</button>
+</form>
+@if (Model.Entries.Count > 0)
 {
-    <p>No activity yet.</p>
+    <table class="list" aria-label="Activity">
+        <thead><tr><th scope="col" style="width: 17%">When</th><th scope="col" style="width: 29%">Who</th><th scope="col" style="width: 24%">What</th><th scope="col" style="width: 30%">Affected item</th></tr></thead>
+        <tbody>
+            @foreach (var entry in Model.Entries)
+            {
+                <tr>
+                    <th scope="row"><partial name="_Time" model="(DateTimeOffset?)entry.OccurredAt" /></th>
+                    <td data-label="Who"><span>@entry.ActorName</span></td>
+                    <td data-label="What"><span>@entry.Action.ToLabel()@if (entry.Details is not null) {<span class="hint">@entry.Details</span>}</span></td>
+                    <td data-label="Affected item"><partial name="_Target" model="entry" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <partial name="_Pager" model="Model.Pager" />
+}
+else if (Model.HasFilters)
+{
+    <div class="blank"><h2>No activity matches</h2><p>Try other dates, or part of the email address.</p><a asp-page="./Activity" class="btn quiet">Clear search and filters</a></div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th scope="col">When (UTC)</th>
-                    <th scope="col">Who</th>
-                    <th scope="col">Action</th>
-                    <th scope="col">Account</th>
-                    <th scope="col">Details</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var entry in Model.Entries)
-                {
-                    <tr>
-                        <td><time datetime="@entry.OccurredAt.ToString("O")">@entry.OccurredAt.ToString("yyyy-MM-dd HH:mm")</time></td>
-                        <td>@entry.ActorName</td>
-                        <td>@entry.Action</td>
-                        <td>@entry.TargetName</td>
-                        <td>@entry.Details</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
-
-@if (Model.OlderThan is { } olderThan)
-{
-    <a asp-page="./Activity" asp-route-before="@olderThan">Older activity</a>
+    <div class="blank"><h2>No activity yet</h2><p>Sign-ins and changes made by administrators will show here.</p></div>
 }

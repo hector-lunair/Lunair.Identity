@@ -1,0 +1,9 @@
+@model DateTimeOffset?
+@if (Model is { } time)
+{
+    <time datetime="@time.ToUniversalTime().ToString("O")">@time.ToDisplayTime(DateTimeOffset.UtcNow)</time>
+}
+else
+{
+    <span>Never</span>
+}
