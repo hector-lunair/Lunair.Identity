@@ -130,6 +130,8 @@ Required settings:
 
 Keep the connection string and certificates in Key Vault, never in this repository. Use two different certificates.
 
+The Azure resources and the steps to deploy them are in [`infra`](infra/README.md).
+
 ### Container image
 
 Build from the repository root. Azure runs `linux/amd64`, so set the platform when building on an Apple silicon Mac:
