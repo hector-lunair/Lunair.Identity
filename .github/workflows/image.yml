@@ -1,4 +1,4 @@
-name: Container image
+name: Build and deploy
 
 on:
   push:
@@ -9,11 +9,46 @@ on:
       - .github/workflows/image.yml
   # Run it by hand to rebuild with the latest .NET and Ubuntu security updates.
   workflow_dispatch:
+    inputs:
+      database-updated:
+        description: The database already has the changes that this version needs
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# One at a time, so that an older version can't replace a newer one.
+concurrency:
+  group: deploy-identity
+
 jobs:
+  test:
+    name: Test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Build
+        run: dotnet build Lunair.slnx --configuration Release
+
+      - name: Test
+        run: dotnet test --solution Lunair.slnx --configuration Release --no-build
+
+      - name: Test the sign-in page script
+        run: node --test tests/Lunair.Identity.Tests/auth.test.mjs
+
   push:
     name: Build and push
     # Azure only accepts sign-ins from main.
@@ -24,6 +59,8 @@ jobs:
       contents: read
       # Lets the job sign in to Azure without a stored password.
       id-token: write
+    outputs:
+      tag: ${{ steps.name.outputs.tag }}
     env:
       REGISTRY: crlunairprd
       # The hash that Azure added to the registry's address.
@@ -35,7 +72,11 @@ jobs:
 
       # The run number keeps rebuilds of the same commit from replacing each other.
       - name: Name the image
-        run: echo "IMAGE=$REGISTRY-$REGISTRY_SUFFIX.azurecr.io/lunair-identity:${GITHUB_SHA::12}-$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+        id: name
+        run: |
+          tag="${GITHUB_SHA::12}-$GITHUB_RUN_NUMBER"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "IMAGE=$REGISTRY-$REGISTRY_SUFFIX.azurecr.io/lunair-identity:$tag" >> "$GITHUB_ENV"
 
       - name: Build
         run: >-
@@ -60,3 +101,33 @@ jobs:
         run: |
           docker push "$IMAGE"
           echo "Pushed \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy
+    needs: [test, push]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # To compare the database migrations with those of the version that's running.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy
+        env:
+          TAG: ${{ needs.push.outputs.tag }}
+          DATABASE_UPDATED: ${{ inputs.database-updated && '--database-updated' || '' }}
+        run: |
+          infra/deploy-app.sh "$TAG" "$DATABASE_UPDATED"
+          echo "\`$TAG\` is running at https://identity.lunair.mx" >> "$GITHUB_STEP_SUMMARY"

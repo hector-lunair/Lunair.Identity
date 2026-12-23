@@ -3,7 +3,7 @@
 
 param location string = resourceGroup().location
 
-@description('Tag of the lunair-identity image, such as 317d21d0706d-1.')
+@description('Tag of the lunair-identity image, such as 317d21d0706d-1. Use the one that is running, unless you want to change it.')
 param imageTag string
 
 @description('Turn on once the DNS records exist. Turning it off later takes the domain offline.')
@@ -104,6 +104,35 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
         ]
       }
     }
+  }
+}
+
+resource github 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
+  name: 'id-lunair-github-prd'
+  scope: resourceGroup(sharedResourceGroup)
+}
+
+// Azure's own roles for deploying can also read the app's secrets and open a console in it.
+resource deployer 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
+  name: guid(resourceGroup().id, 'app-deployer')
+  properties: {
+    roleName: 'Lunair App Deployer'
+    description: 'View and update container apps, without reading their secrets.'
+    type: 'customRole'
+    assignableScopes: [resourceGroup().id]
+    permissions: [
+      { actions: ['Microsoft.App/containerApps/read', 'Microsoft.App/containerApps/write'] }
+    ]
+  }
+}
+
+resource githubDeploys 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(app.id, github.id, deployer.id)
+  scope: app
+  properties: {
+    principalId: github.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: deployer.id
   }
 }
 
