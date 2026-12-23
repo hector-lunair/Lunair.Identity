@@ -1,0 +1,62 @@
+name: Container image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - .dockerignore
+      - .github/workflows/image.yml
+  # Run it by hand to rebuild with the latest .NET and Ubuntu security updates.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    name: Build and push
+    # Azure only accepts sign-ins from main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Lets the job sign in to Azure without a stored password.
+      id-token: write
+    env:
+      REGISTRY: crlunairprd
+      # The hash that Azure added to the registry's address.
+      REGISTRY_SUFFIX: aqezhwamajephtaa
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The run number keeps rebuilds of the same commit from replacing each other.
+      - name: Name the image
+        run: echo "IMAGE=$REGISTRY-$REGISTRY_SUFFIX.azurecr.io/lunair-identity:${GITHUB_SHA::12}-$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: >-
+          docker build --pull --platform linux/amd64
+          --file src/Lunair.Identity/Dockerfile
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          --tag "$IMAGE" .
+
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # The identity can push images but not look up the registry, so the address needs the suffix.
+      - name: Sign in to the registry
+        run: az acr login --name "$REGISTRY" --suffix "$REGISTRY_SUFFIX"
+
+      - name: Push
+        run: |
+          docker push "$IMAGE"
+          echo "Pushed \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
