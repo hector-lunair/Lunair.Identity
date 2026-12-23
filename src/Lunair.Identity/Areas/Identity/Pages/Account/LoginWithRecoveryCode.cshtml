@@ -1,0 +1,24 @@
+@page
+@model LoginWithRecoveryCodeModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Confirm it’s you";
+    ViewData["MoonPhase"] = 0.68;
+}
+
+<form method="post" asp-route-returnUrl="@Model.ReturnUrl" asp-route-rememberMe="@Model.RememberMe" novalidate>
+    <div>
+        <h1>Confirm it’s you</h1>
+        <p class="lead">Enter one of the recovery codes you saved. Each works once.</p>
+    </div>
+    <div class="field">
+        <label for="code">Recovery code</label>
+        <input class="input input-code input-recovery" id="code" name="Code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="problem" aria-invalid="@(Model.Problem is null ? null : "true")" autofocus />
+    </div>
+    @if (Model.Problem is not null)
+    {
+        <p class="problem" id="problem" role="alert">@Model.Problem</p>
+    }
+    <button class="button" type="submit">Confirm</button>
+    <a class="link" asp-page="./LoginWith2fa" asp-route-returnUrl="@Model.ReturnUrl" asp-route-rememberMe="@Model.RememberMe">Use your authenticator app</a>
+</form>
