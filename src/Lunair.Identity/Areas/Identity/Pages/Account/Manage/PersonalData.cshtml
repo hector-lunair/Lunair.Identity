@@ -1,0 +1,19 @@
+@page
+@model PersonalDataModel
+@{
+    ViewData["Title"] = "Your data";
+    ViewData["Section"] = "PersonalData";
+}
+<div class="narrow form">
+    <h1>Your data</h1>
+    <section class="sect">
+        <h2>Download your data</h2>
+        <p>Get a file with the personal data in your Lunair account.</p>
+        <form method="post" asp-page="DownloadPersonalData"><button type="submit" class="btn quiet">Download</button></form>
+    </section>
+    <section class="sect apart">
+        <h2>Delete your account</h2>
+        <p>You’ll lose access to every Lunair app. You can’t undo this.</p>
+        <div><a asp-page="DeletePersonalData" class="btn quiet danger">Delete account</a></div>
+    </section>
+</div>

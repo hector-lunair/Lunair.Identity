@@ -1,0 +1,21 @@
+@page
+@model DeletePersonalDataModel
+@{
+    ViewData["Title"] = "Delete your account?";
+    ViewData["Section"] = "PersonalData";
+}
+<div class="narrow form">
+    <a asp-page="./PersonalData" class="back">Back to your data</a>
+    <h1>Delete your account?</h1>
+    <p>You’ll lose access to every Lunair app. You can’t undo this.</p>
+    <form class="form" method="post" novalidate>
+        <partial name="_FormProblem" />
+        @* Lets password managers match the password to the account. *@
+        <input type="email" value="@User.Identity?.Name" autocomplete="username" aria-label="Email" readonly hidden />
+        @if (Model.RequirePassword)
+        {
+            <partial name="_Input" model='new InputField("Input.Password", "Password", "password", "current-password", "To check it’s you.")' />
+        }
+        <div class="row"><button type="submit" class="btn danger">Delete account</button><a asp-page="./PersonalData" class="btn quiet">Cancel</a></div>
+    </form>
+</div>

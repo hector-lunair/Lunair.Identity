@@ -2,16 +2,18 @@
 @model Lunair.Identity.Pages.Connect.LogoutModel
 @{
     ViewData["Title"] = "Sign out";
+    ViewData["MoonPhase"] = 0.4;
 }
 
-<h1>Sign out</h1>
-<p>Do you want to sign out of Lunair?</p>
-
 <form method="post">
+    <div>
+        <h1>Sign out?</h1>
+        <p class="lead">You’ll need to sign in again to use Lunair.</p>
+    </div>
     @* Keep the OpenID Connect parameters, such as post_logout_redirect_uri. *@
     @foreach (var (name, value) in Model.Parameters)
     {
         <input type="hidden" name="@name" value="@value" />
     }
-    <button type="submit" class="btn btn-primary">Sign out</button>
+    <button type="submit" class="button">Sign out</button>
 </form>

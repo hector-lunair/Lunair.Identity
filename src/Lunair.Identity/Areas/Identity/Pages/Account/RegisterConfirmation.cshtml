@@ -1,0 +1,26 @@
+@page
+@model RegisterConfirmationModel
+@{
+    ViewData["Title"] = "Confirm your email";
+    ViewData["MoonPhase"] = 0.4;
+}
+
+<div class="stack">
+    @if (Model.DisplayConfirmAccountLink)
+    {
+        @* Only until there is an email sender. *@
+        <div>
+            <h1>Confirm your email</h1>
+            <p class="lead">Lunair can’t send emails yet, so confirm @Model.Email here instead.</p>
+        </div>
+        <a class="button" id="confirm-link" href="@Model.EmailConfirmationUrl">Confirm email</a>
+    }
+    else
+    {
+        <div>
+            <h1>Check your email</h1>
+            <p class="lead">Open the link we sent to @Model.Email to finish creating your account.</p>
+        </div>
+        <a class="link" asp-page="./ResendEmailConfirmation">Send the email again</a>
+    }
+</div>

@@ -1,10 +1,34 @@
 @page
+@using Lunair.Identity.Administration
 @model IndexModel
 @{
-    ViewData["Title"] = "Home";
+    var isSignedIn = User.Identity?.IsAuthenticated is true;
+    ViewData["Title"] = isSignedIn ? "You’re signed in" : "Your Lunair account";
+    ViewData["MoonPhase"] = isSignedIn ? 1.0 : 0.14;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Lunair Identity</h1>
-    <p>Sign in to manage your account.</p>
+<div class="stack">
+    @if (isSignedIn)
+    {
+        <div>
+            <h1>You’re signed in</h1>
+            <p class="lead">as @User.Identity!.Name</p>
+        </div>
+        <a class="button" asp-area="Identity" asp-page="/Account/Manage/Index">Account settings</a>
+        @if (User.IsInRole(AdminArea.Role))
+        {
+            <a class="button quiet" asp-area="Admin" asp-page="/Index">Admin area</a>
+        }
+        <form method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/"><button class="link" type="submit">Sign out</button></form>
+    }
+    else
+    {
+        <div>
+            <h1>Your Lunair account</h1>
+            <p class="lead">One account for every Lunair app.</p>
+        </div>
+        <a class="button" asp-area="Identity" asp-page="/Account/Login">Sign in</a>
+        <a class="button quiet" asp-area="Identity" asp-page="/Account/Register">Create an account</a>
+    }
+    <a class="link" asp-page="/Privacy">Privacy</a>
 </div>

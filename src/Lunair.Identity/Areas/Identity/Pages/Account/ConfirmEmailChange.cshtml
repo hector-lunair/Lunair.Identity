@@ -1,0 +1,16 @@
+@page
+@model ConfirmEmailChangeModel
+@{
+    var failed = Model.StatusMessage?.StartsWith("Error") is true;
+    Model.StatusMessage = null; // Otherwise it would show again on the next settings page.
+    ViewData["Title"] = failed ? "Your email wasn’t changed" : "Email changed";
+    ViewData["MoonPhase"] = failed ? 0.04 : 0.68;
+}
+
+<div class="stack">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p class="lead">@(failed ? "The link may be old or incomplete, or someone else uses that email." : "Use the new email the next time you sign in.")</p>
+    </div>
+    <a class="button" asp-page="./Manage/Email">Go to email settings</a>
+</div>

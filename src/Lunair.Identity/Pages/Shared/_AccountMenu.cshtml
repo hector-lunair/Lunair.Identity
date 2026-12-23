@@ -1,0 +1,15 @@
+@using Lunair.Identity.Administration
+@{
+    string? Current(string name) => ViewData["Section"] as string == name ? "page" : null;
+}
+<nav aria-label="Account settings">
+    <a asp-area="Identity" asp-page="/Account/Manage/Index" aria-current="@Current("Profile")">Profile</a>
+    <a asp-area="Identity" asp-page="/Account/Manage/Email" aria-current="@Current("Email")">Email</a>
+    <a asp-area="Identity" asp-page="/Account/Manage/ChangePassword" aria-current="@Current("Password")">Password</a>
+    <a asp-area="Identity" asp-page="/Account/Manage/TwoFactorAuthentication" aria-current="@Current("TwoFactor")">Two-factor</a>
+    <a asp-area="Identity" asp-page="/Account/Manage/PersonalData" aria-current="@Current("PersonalData")">Your data</a>
+    @if (User.IsInRole(AdminArea.Role))
+    {
+        <a asp-area="Admin" asp-page="/Index">Admin area</a>
+    }
+</nav>

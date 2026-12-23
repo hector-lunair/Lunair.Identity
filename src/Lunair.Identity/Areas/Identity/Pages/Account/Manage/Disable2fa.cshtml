@@ -1,0 +1,13 @@
+@page
+@model Disable2faModel
+@{
+    ViewData["Title"] = "Turn off two-factor?";
+    ViewData["Section"] = "TwoFactor";
+}
+<div class="narrow form">
+    <a asp-page="./TwoFactorAuthentication" class="back">Back to two-factor</a>
+    <h1>Turn off two-factor?</h1>
+    <partial name="_StatusMessage" for="StatusMessage" />
+    <p>Your password will be enough to sign in. If you’re an administrator, you won’t be able to open the admin area.</p>
+    <form class="row" method="post"><button type="submit" class="btn danger">Turn off two-factor</button><a asp-page="./TwoFactorAuthentication" class="btn quiet">Cancel</a></form>
+</div>

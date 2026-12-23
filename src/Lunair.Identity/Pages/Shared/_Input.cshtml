@@ -1,0 +1,19 @@
+@model Lunair.Identity.Pages.InputField
+@{
+    var entry = ViewData.ModelState[Model.Name];
+    var problem = entry?.Errors.FirstOrDefault()?.ErrorMessage;
+    var value = Model.Type == "password" ? null : entry?.AttemptedValue ?? Model.Value;
+    var describedBy = string.Join(' ', new[] { Model.Hint is null ? null : $"{Model.Id}-hint", problem is null ? null : $"{Model.Id}-problem" }.OfType<string>());
+}
+<div class="field">
+    <label for="@Model.Id">@Model.Label</label>
+    @if (Model.Hint is not null)
+    {
+        <span class="hint" id="@Model.Id-hint">@Model.Hint</span>
+    }
+    <input class="input" id="@Model.Id" name="@Model.Name" type="@Model.Type" value="@value" autocomplete="@Model.Autocomplete" aria-describedby="@(describedBy.Length > 0 ? describedBy : null)" aria-invalid="@(problem is null ? null : "true")" />
+    @if (problem is not null)
+    {
+        <span class="err" id="@Model.Id-problem">@problem</span>
+    }
+</div>

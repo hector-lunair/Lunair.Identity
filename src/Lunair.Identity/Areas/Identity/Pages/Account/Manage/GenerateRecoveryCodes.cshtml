@@ -1,0 +1,13 @@
+@page
+@model GenerateRecoveryCodesModel
+@{
+    ViewData["Title"] = "Get new recovery codes?";
+    ViewData["Section"] = "TwoFactor";
+}
+<div class="narrow form">
+    <a asp-page="./TwoFactorAuthentication" class="back">Back to two-factor</a>
+    <h1>Get new recovery codes?</h1>
+    <partial name="_StatusMessage" for="StatusMessage" />
+    <p>The ones you saved before will stop working.</p>
+    <form class="row" method="post"><button type="submit" class="btn">Get new codes</button><a asp-page="./TwoFactorAuthentication" class="btn quiet">Cancel</a></form>
+</div>

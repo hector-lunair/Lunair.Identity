@@ -1,0 +1,27 @@
+@page
+@model ConfirmEmailModel
+@{
+    var failed = Model.StatusMessage?.StartsWith("Error") is true;
+    Model.StatusMessage = null; // Otherwise it would show again on the next settings page.
+    ViewData["Title"] = failed ? "That link didn’t work" : "Email confirmed";
+    ViewData["MoonPhase"] = failed ? 0.04 : 0.68;
+}
+
+<div class="stack">
+    @if (failed)
+    {
+        <div>
+            <h1>That link didn’t work</h1>
+            <p class="lead">It may be old or incomplete. Ask for a new one.</p>
+        </div>
+        <a class="button" asp-page="./ResendEmailConfirmation">Get a new link</a>
+    }
+    else
+    {
+        <div>
+            <h1>Email confirmed</h1>
+            <p class="lead">Your account is ready. You can sign in now.</p>
+        </div>
+        <a class="button" asp-page="./Login" asp-route-returnUrl="@HttpContext.Request.Query["returnUrl"]">Sign in</a>
+    }
+</div>

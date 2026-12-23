@@ -1,0 +1,38 @@
+@{
+    // The partial with the menu. Pages without one, such as "access denied", leave it out.
+    var menu = ViewData["Menu"] as string;
+    var isAdmin = menu == "_AdminMenu";
+    IgnoreSection("Scripts"); // Identity's built-in pages add validation scripts. The server checks everything.
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @(isAdmin ? "Lunair admin" : "Lunair")</title>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="side">
+        <div class="brand">
+            <svg width="13" height="26" viewBox="12.5 0 13 26" aria-hidden="true"><path d="M13 1 A12 12 0 0 1 13 25 A7 12 0 0 0 13 1 Z" fill="currentColor" /></svg>
+            <span>Lunair</span>
+        </div>
+        @if (menu is not null)
+        {
+            <partial name="@menu" />
+        }
+        @if (User.Identity?.IsAuthenticated is true)
+        {
+            <form class="me" method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@(isAdmin ? "/Admin" : "/")">
+                <span>Signed in as</span>
+                <b><a asp-area="Identity" asp-page="/Account/Manage/Index" title="Account settings">@User.Identity.Name</a></b>
+                <button type="submit" class="link">Sign out</button>
+            </form>
+        }
+    </header>
+    <main class="page">
+        @RenderBody()
+    </main>
+</body>
+</html>

@@ -1,0 +1,19 @@
+@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Create an account";
+    ViewData["MoonPhase"] = 0.14;
+}
+
+<form method="post" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+    <div>
+        <h1>Create an account</h1>
+        <p class="lead">You can use it in every Lunair app.</p>
+    </div>
+    <partial name="_FormProblem" />
+    <partial name="_Input" model='new InputField("Input.Email", "Email", "email", "username")' />
+    <partial name="_Input" model='new InputField("Input.Password", "Password", "password", "new-password", InputField.PasswordRules)' />
+    <partial name="_Input" model='new InputField("Input.ConfirmPassword", "Repeat the password", "password", "new-password")' />
+    <button class="button" type="submit">Create account</button>
+    <a class="link" asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">I already have an account</a>
+</form>

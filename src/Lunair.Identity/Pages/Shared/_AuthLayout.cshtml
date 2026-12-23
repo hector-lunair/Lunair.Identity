@@ -4,6 +4,7 @@
     var phase = ViewData["MoonPhase"] as double? ?? 0.14;
     var curve = (312 * Math.Abs(1 - 2 * phase)).ToString("F1", CultureInfo.InvariantCulture);
     var moonPath = $"M320 8 A312 312 0 0 1 320 632 A{curve} 312 0 0 {(phase < 0.5 ? 0 : 1)} 320 8 Z";
+    IgnoreSection("Scripts"); // Identity's built-in pages add validation scripts. The server checks everything.
 }
 <!DOCTYPE html>
 <html lang="en">
