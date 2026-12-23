@@ -1,0 +1,76 @@
+# Lunair
+
+Backend for Lunair. It currently contains the identity provider. The APIs and the Flutter app will be added later.
+
+| Path | Contents |
+|---|---|
+| `src/Lunair.Identity` | OpenID Connect server: OpenIddict, ASP.NET Core Identity and the login pages |
+| `compose.yaml` | PostgreSQL for local development |
+
+## Run locally
+
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) and Docker.
+
+```sh
+dotnet dev-certs https --trust   # first time only
+docker compose up -d
+dotnet run --project src/Lunair.Identity --launch-profile https
+```
+
+Open <https://localhost:7204>. In Development, the app applies migrations and registers the local client on startup.
+
+There is no email sender yet, so after you register, the confirmation link is shown on the page.
+
+To stop the database, run `docker compose down`. Adding `-v` also **deletes its data**.
+
+## Connect a client
+
+| Setting | Local value |
+|---|---|
+| Issuer | `https://localhost:7204/` |
+| Discovery | `https://localhost:7204/.well-known/openid-configuration` |
+| Client ID | `lunair-mobile-dev` (public client, no secret) |
+| Redirect URI | `com.lunair.app.dev:/callback` |
+| Post-logout redirect URI | `com.lunair.app.dev:/signed-out` |
+| Flow | Authorization code with PKCE (S256) |
+| Scopes | `openid profile email roles offline_access` |
+
+- Request `offline_access` to get a refresh token.
+- Access tokens are signed JWTs, so APIs can validate them with the standard `JwtBearer` handler.
+- Only first-party clients are supported, because there is no consent page.
+
+The local client is defined in `src/Lunair.Identity/Data/DevelopmentSeeder.cs`. It is only created if missing, so to apply changes to it, delete its row or reset the local database.
+
+## Database migrations
+
+```sh
+dotnet tool restore
+dotnet ef migrations add <Name> -p src/Lunair.Identity -o Data/Migrations
+```
+
+Restart the app to apply the migration locally.
+
+## Production
+
+The app does not migrate the production database itself. Generate a script and run it before deploying a release that changes the schema:
+
+```sh
+dotnet ef migrations script --idempotent -p src/Lunair.Identity -o migrate.sql
+```
+
+Required settings:
+
+| Setting | Value |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string |
+| `OpenIddict__Issuer` | Public URL, such as `https://identity.example.com/`. Changing it later invalidates issued tokens. |
+| `OpenIddict__SigningCertificate` | Base64-encoded PFX without a password |
+| `OpenIddict__EncryptionCertificate` | Base64-encoded PFX without a password |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` on Linux App Service, where HTTPS ends at the proxy |
+
+Keep the connection string and certificates in Key Vault, never in this repository. Use two different certificates.
+
+### Before going live
+
+- [ ] Add an email sender. Without one, anyone can confirm an address they don't own.
+- [ ] Register the production `lunair-mobile` client.

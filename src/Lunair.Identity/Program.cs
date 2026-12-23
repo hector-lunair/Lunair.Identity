@@ -1,0 +1,112 @@
+using System.Security.Cryptography.X509Certificates;
+using Lunair.Identity.Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Quartz;
+using static OpenIddict.Abstractions.OpenIddictConstants;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+{
+    options.UseNpgsql(connectionString);
+    options.UseOpenIddict();
+});
+builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+
+builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<ApplicationDbContext>();
+
+builder.Services.AddControllers();
+builder.Services.AddRazorPages();
+
+// Runs OpenIddict's periodic cleanup of expired tokens and authorizations.
+builder.Services.AddQuartz();
+builder.Services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
+
+builder.Services.AddOpenIddict()
+    .AddCore(options =>
+    {
+        options.UseEntityFrameworkCore().UseDbContext<ApplicationDbContext>();
+        options.UseQuartz();
+    })
+    .AddServer(options =>
+    {
+        options.SetAuthorizationEndpointUris("connect/authorize")
+               .SetEndSessionEndpointUris("connect/logout")
+               .SetTokenEndpointUris("connect/token")
+               .SetUserInfoEndpointUris("connect/userinfo");
+
+        options.AllowAuthorizationCodeFlow()
+               .RequireProofKeyForCodeExchange()
+               .AllowRefreshTokenFlow();
+
+        // Only accept S256: the "plain" PKCE method offers no protection if the request leaks.
+        options.Configure(server => server.CodeChallengeMethods.Remove(CodeChallengeMethods.Plain));
+
+        options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles);
+
+        // Issue access tokens as plain signed JWTs, so the APIs can validate them with the
+        // standard JwtBearer handler and don't need a copy of the encryption key.
+        options.DisableAccessTokenEncryption();
+
+        if (builder.Environment.IsDevelopment())
+        {
+            options.AddDevelopmentEncryptionCertificate()
+                   .AddDevelopmentSigningCertificate();
+        }
+        else
+        {
+            // The issuer is embedded in every token: changing it later invalidates them.
+            options.SetIssuer(new Uri(GetRequiredSetting("OpenIddict:Issuer")));
+            options.AddEncryptionCertificate(LoadCertificate("OpenIddict:EncryptionCertificate"))
+                   .AddSigningCertificate(LoadCertificate("OpenIddict:SigningCertificate"));
+        }
+
+        options.UseAspNetCore()
+               .EnableAuthorizationEndpointPassthrough()
+               .EnableEndSessionEndpointPassthrough()
+               .EnableTokenEndpointPassthrough()
+               .EnableUserInfoEndpointPassthrough();
+    });
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseMigrationsEndPoint();
+    await DevelopmentSeeder.SeedAsync(app.Services);
+}
+else
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+
+app.UseRouting();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapStaticAssets();
+app.MapControllers();
+app.MapRazorPages()
+   .WithStaticAssets();
+
+app.Run();
+
+string GetRequiredSetting(string key) =>
+    builder.Configuration[key] is { Length: > 0 } value
+        ? value
+        : throw new InvalidOperationException($"Setting '{key}' is required outside Development.");
+
+// Expects a base64-encoded PFX without a password, which is what an App Service
+// Key Vault reference to a certificate's secret resolves to.
+X509Certificate2 LoadCertificate(string key) =>
+    X509CertificateLoader.LoadPkcs12(Convert.FromBase64String(GetRequiredSetting(key)), password: null);
