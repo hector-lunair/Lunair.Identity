@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Lunair.Identity/Lunair.Identity.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lunair.Identity.Tests/Lunair.Identity.Tests.csproj" />
+  </Folder>
 </Solution>

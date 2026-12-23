@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   analyze:
-    name: Build and analyze
+    name: Build, test and analyze
     # Pull requests from forks and Dependabot can't read SONAR_TOKEN.
     if: >-
       github.event_name == 'push' ||
@@ -49,9 +49,17 @@ jobs:
           /o:"hector-lunair"
           /k:"hector-lunair_Lunair.Identity"
           /d:sonar.token="$SONAR_TOKEN"
+          /d:sonar.cs.vscoveragexml.reportsPaths="$GITHUB_WORKSPACE/TestResults/coverage.xml"
 
       - name: Build
         run: dotnet build Lunair.slnx --configuration Release --no-incremental
+
+      # The tests start their own PostgreSQL container.
+      - name: Test
+        run: >-
+          dotnet test --solution Lunair.slnx --configuration Release --no-build
+          --results-directory TestResults
+          --coverage --coverage-output-format xml --coverage-output coverage.xml
 
       - name: End analysis
         env:

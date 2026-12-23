@@ -36,7 +36,7 @@ else
             </div>
         </div>
         @* Hidden, but still lets password managers match the password to the account. *@
-        <input name="Email" type="email" value="@Model.Email" autocomplete="username" readonly hidden />
+        <input name="Email" type="email" value="@Model.Email" autocomplete="username" aria-label="Email" readonly hidden />
         <div class="field">
             <label for="password">Password</label>
             <div class="password">
