@@ -146,11 +146,11 @@ docker build --platform linux/amd64 -f src/Lunair.Identity/Dockerfile -t lunair-
 - Containers can be replaced or run side by side without signing people out: the keys that protect the sign-in cookies are in the `DataProtectionKeys` table. They are not encrypted there, so restrict access to the database and its backups.
 - Rebuild regularly to pick up .NET and Ubuntu security updates, adding `--pull` to get the latest base images.
 
-### Publishing the image
+### Deploying
 
-The `Container image` workflow builds the image and pushes it to the `crlunairprd` registry when a change to the app reaches `main`. It doesn't deploy it or run migrations. Tags combine the commit and the run number, such as `lunair-identity:7e218eb01234-5`. Run the workflow by hand to rebuild with the latest security updates.
+When a change to the app reaches `main`, the `Build and deploy` workflow runs the tests, pushes the image to the `crlunairprd` registry and deploys it to https://identity.lunair.mx. It stops before deploying if the version has new migrations: see [Database changes](infra/README.md#database-changes). Tags combine the commit and the run number, such as `lunair-identity:7e218eb01234-5`. Run the workflow by hand to rebuild with the latest security updates.
 
-GitHub signs in to Azure as the managed identity `id-lunair-github-prd`, which only trusts this repository's `main` branch and can only push and pull images. There is no password to store or renew. The workflow reads these repository variables, which aren't secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`.
+GitHub signs in to Azure as the managed identity `id-lunair-github-prd`, which only trusts this repository's `main` branch. It can only push and pull images, and view and update the app. There is no password to store or renew. The workflow reads these repository variables, which aren't secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`.
 
 ### Before going live
 

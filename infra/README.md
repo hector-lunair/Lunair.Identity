@@ -4,7 +4,7 @@
 |---|---|---|
 | `shared.bicep` | `rg-lunair-shared-prd` | Container Apps environment and logs, shared with the future APIs |
 | `identity.bicep` | `rg-lunair-identity-prd` | Managed identity, Key Vault and the app's access to the database |
-| `identity-app.bicep` | `rg-lunair-identity-prd` | The container app, its schedule and its domain |
+| `identity-app.bicep` | `rg-lunair-identity-prd` | The container app, its schedule, its domain and GitHub's permission to update it |
 
 The `crlunairprd` registry, GitHub's identity and the `lunair-identity` PostgreSQL server already exist and aren't managed here.
 
@@ -78,6 +78,31 @@ Run everything from the repository root, signed in with `az login`.
 
 Keep both DNS records: Azure needs them to renew the HTTPS certificate.
 
-## Later changes
+## New versions
 
-To see what a deployment would change, replace `create` with `what-if`. When you deploy `identity-app.bicep` again, use the tag that is running and `useDomain=true`, or you'd go back to an older version or disconnect the domain.
+After each merge that changes the app, the `Build and deploy` workflow tests it, pushes its image and runs `deploy-app.sh`. The current version keeps working until the new one is ready, and stays if the new one doesn't start.
+
+To go back to an earlier version, run the script yourself with one of the registry's tags. The next merge deploys the newest version again.
+
+```sh
+az acr repository show-tags -n crlunairprd --repository lunair-identity --orderby time_desc
+infra/deploy-app.sh <tag>
+```
+
+### Database changes
+
+A version with new migrations isn't deployed until you say the database is ready, so the workflow stops with an error:
+
+1. Apply the migrations as in step 4 of the first deployment. The current version keeps running meanwhile, so new migrations must not remove or rename anything it uses.
+2. In GitHub, open **Actions → Build and deploy → Run workflow** and select the option that says the database already has the changes.
+
+## Infrastructure changes
+
+Nothing deploys the Bicep files automatically. To see what a deployment would change, replace `create` with `what-if`.
+
+When you deploy `identity-app.bicep` again, use `useDomain=true` and the tag that is running, or you'd disconnect the domain or change the version:
+
+```sh
+az containerapp show -g rg-lunair-identity-prd -n ca-lunair-identity-prd \
+  --query 'properties.template.containers[0].image' -o tsv
+```
