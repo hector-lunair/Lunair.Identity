@@ -42,6 +42,7 @@ jobs:
         run: dotnet tool restore
 
       - name: Begin analysis
+        # S6840 only understands fixed autocomplete values, and _Input.cshtml gets its value from each page.
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >-
@@ -51,6 +52,9 @@ jobs:
           /d:sonar.token="$SONAR_TOKEN"
           /d:sonar.cs.vscoveragexml.reportsPaths="$GITHUB_WORKSPACE/TestResults/coverage.xml"
           /d:sonar.javascript.lcov.reportPaths="$GITHUB_WORKSPACE/TestResults/lcov.info"
+          /d:sonar.issue.ignore.multicriteria="autocomplete"
+          /d:sonar.issue.ignore.multicriteria.autocomplete.ruleKey="Web:S6840"
+          /d:sonar.issue.ignore.multicriteria.autocomplete.resourceKey="**/Pages/Shared/_Input.cshtml"
 
       - name: Build
         run: dotnet build Lunair.slnx --configuration Release --no-incremental
