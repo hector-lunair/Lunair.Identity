@@ -6,8 +6,8 @@ namespace Lunair.Identity.Pages;
 public sealed record InputField(
     string Name, string Label, string Type, string Autocomplete, string? Hint = null, string? Value = null)
 {
-    /// <summary>Identity's default rules, which the app doesn't change.</summary>
-    public const string PasswordRules =
+    /// <summary>What a new password needs: Identity's default rules, which the app doesn't change.</summary>
+    public const string StrengthRules =
         "At least 6 characters, with an uppercase letter, a lowercase letter, a number and a symbol.";
 
     public string Id => Name.Replace('.', '_');

@@ -12,7 +12,7 @@
     </div>
     <partial name="_FormProblem" />
     <partial name="_Input" model='new InputField("Input.Email", "Email", "email", "username")' />
-    <partial name="_Input" model='new InputField("Input.Password", "Password", "password", "new-password", InputField.PasswordRules)' />
+    <partial name="_Input" model='new InputField("Input.Password", "Password", "password", "new-password", InputField.StrengthRules)' />
     <partial name="_Input" model='new InputField("Input.ConfirmPassword", "Repeat the password", "password", "new-password")' />
     <button class="button" type="submit">Create account</button>
     <a class="link" asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">I already have an account</a>
