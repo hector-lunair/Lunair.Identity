@@ -255,6 +255,26 @@ public class AdminUserTests(IdentityApp app)
                 .QuerySelectorAll("td[data-label=What]").Select(cell => cell.TextContent.Trim())];
     }
 
+    [Theory]
+    [InlineData("_", 1)]
+    [InlineData("%", 0)]
+    [InlineData("\\", 0)]
+    public async Task Activity_search_takes_wildcards_literally(string character, int matches)
+    {
+        var prefix = $"w{Guid.NewGuid():N}"[..12];
+        foreach (var separator in new[] { "_", "x" })
+        {
+            var email = await app.CreateUserAsync(email: $"{prefix}{separator}end@example.com");
+            await app.OpenBrowser().SignInAsync(email);
+        }
+
+        var (browser, _, _) = await app.SignInAdministratorAsync();
+        var page = await browser.GetAsync($"/Admin/Activity?who={prefix}{Uri.EscapeDataString(character)}");
+
+        Assert.Equal(HttpStatusCode.OK, page.Status);
+        Assert.Equal(matches, page.Document.QuerySelectorAll("td[data-label=What]").Length);
+    }
+
     [Fact]
     public async Task Admin_home_opens_the_users()
     {

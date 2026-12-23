@@ -104,7 +104,7 @@ public sealed class UserAdministration(
     }
 
     // Without this, two administrators could remove each other at the same moment and leave none.
-    private Task WaitForOtherAdministratorChangesAsync() => db.Database.ExecuteSqlAsync(
+    private async Task WaitForOtherAdministratorChangesAsync() => await db.Database.ExecuteSqlAsync(
         $"""SELECT 1 FROM "AspNetRoles" WHERE "Name" = {AdminArea.Role} FOR UPDATE""");
 
     // An administrator who can't sign in, because of an unconfirmed email or an administrator's lock, doesn't count.

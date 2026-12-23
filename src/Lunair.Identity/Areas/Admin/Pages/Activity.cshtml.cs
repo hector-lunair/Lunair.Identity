@@ -58,8 +58,10 @@ public class ActivityModel(ApplicationDbContext db) : PageModel
         var entries = db.ActivityEntries.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(Who))
         {
-            var who = Who.Trim().ToUpperInvariant();
-            entries = entries.Where(e => e.ActorName.ToUpper().Contains(who) || e.TargetName.ToUpper().Contains(who));
+            // Escapes the wildcards, so an underscore in an email only matches an underscore.
+            var who = $"%{Who.Trim().Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_")}%";
+            entries = entries.Where(e =>
+                EF.Functions.ILike(e.ActorName, who, @"\") || EF.Functions.ILike(e.TargetName, who, @"\"));
         }
 
         if (What is { } what)
