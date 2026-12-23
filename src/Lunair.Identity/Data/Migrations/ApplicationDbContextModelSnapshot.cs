@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223045419_AddDataProtectionKeys";
+    public override string LastMigrationId => "20261223061611_AddSignInHistory";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,53 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Lunair.Identity.Data.ActivityEntry", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("ActorId")
+                    .HasColumnType("text");
+
+                b.Property<string>("ActorName")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Details")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("TargetId")
+                    .HasColumnType("text");
+
+                b.Property<string>("TargetKind")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("TargetName")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ActorId");
+
+                b.HasIndex("OccurredAt");
+
+                b.HasIndex("TargetId");
+
+                b.ToTable("ActivityEntries");
+            });
 
         modelBuilder.Entity("Lunair.Identity.Data.ApplicationUser", b =>
             {
@@ -45,6 +92,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("EmailConfirmed")
                     .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset?>("LastSignInAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("boolean");

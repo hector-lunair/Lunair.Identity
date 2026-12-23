@@ -1,0 +1,26 @@
+@page
+@model AccessDeniedModel
+@{
+    Layout = "/Pages/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Access denied";
+}
+<div class="narrow form">
+    @if (!Model.IsAdministrator)
+    {
+        <h1>You don’t have access to the admin area</h1>
+        <p>You’re signed in as @User.Identity?.Name, which isn’t an administrator. If you need access, ask a Lunair administrator to give you the role.</p>
+        <form class="row" method="post" asp-page="./Logout" asp-route-returnUrl="/Admin"><button type="submit" class="btn">Sign in with another account</button></form>
+    }
+    else if (!Model.HasTwoFactor)
+    {
+        <h1>Turn on two-factor first</h1>
+        <p>The admin area needs a second step when you sign in. Set up an authenticator app, then sign in again.</p>
+        <div class="row"><a asp-page="./Manage/TwoFactorAuthentication" class="btn">Set up two-factor</a></div>
+    }
+    else
+    {
+        <h1>Sign in again to continue</h1>
+        <p>The admin area needs a session that started with two-factor.</p>
+        <form class="row" method="post" asp-page="./Logout" asp-route-returnUrl="/Admin"><button type="submit" class="btn">Sign in again</button></form>
+    }
+</div>

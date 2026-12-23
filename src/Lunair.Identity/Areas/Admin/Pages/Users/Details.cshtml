@@ -1,0 +1,91 @@
+@page "{id}"
+@model Lunair.Identity.Areas.Admin.Pages.Users.DetailsModel
+@{
+    var user = Model.Account;
+    var status = user.GetStatus();
+    ViewData["Title"] = user.Email;
+    ViewData["Section"] = "Users";
+}
+<a asp-page="./Index" class="back">Back to users</a>
+<div class="head"><h1>@user.Email</h1><partial name="_Status" model="status" /></div>
+<partial name="_Message" />
+<div class="cols">
+    <div class="stack">
+        <section class="sect">
+            <h2>Profile</h2>
+            <dl class="facts">
+                <dt>Email</dt><dd>@user.Email, @(user.EmailConfirmed ? "confirmed" : "not confirmed")</dd>
+                <dt>Phone</dt><dd>@(user.PhoneNumber ?? "Not given")</dd>
+                <dt>Two-factor</dt><dd>@(user.TwoFactorEnabled ? "On" : "Off")</dd>
+                <dt>Last sign-in</dt><dd><partial name="_Time" model="user.LastSignInAt" /></dd>
+                <dt>User ID</dt><dd>@user.Id</dd>
+            </dl>
+        </section>
+        <section class="sect">
+            <h2>Recent activity</h2>
+            @if (Model.Activity.Count > 0)
+            {
+                <table class="list" aria-label="Recent activity">
+                    <thead><tr><th scope="col" style="width: 42%">What</th><th scope="col" style="width: 32%">Affected item</th><th scope="col" style="width: 26%">When</th></tr></thead>
+                    <tbody>
+                        @foreach (var entry in Model.Activity)
+                        {
+                            <tr>
+                                <th scope="row">@entry.Action.ToLabel()@if (entry.ActorId != user.Id) {<span class="hint">By @entry.ActorName</span>}</th>
+                                <td data-label="Affected item"><span>@entry.TargetName</span></td>
+                                <td data-label="When"><partial name="_Time" model="(DateTimeOffset?)entry.OccurredAt" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <p><a asp-page="/Activity" asp-route-who="@user.Email">See all activity for this user</a></p>
+            }
+            else
+            {
+                <p class="muted">No activity yet.</p>
+            }
+        </section>
+    </div>
+    <div class="stack">
+        <form class="panel" method="post" asp-page-handler="Roles">
+            <fieldset>
+                <legend>Roles</legend>
+                @foreach (var (name, assigned) in Model.Roles)
+                {
+                    <label class="check">
+                        <input type="checkbox" name="roles" value="@name" checked="@assigned" />
+                        <span>@name@if (name == AdminArea.Role) {<br /><span class="hint">Can use this admin area</span>}</span>
+                    </label>
+                }
+            </fieldset>
+            <button type="submit" class="btn">Save roles</button>
+        </form>
+        <section class="panel" aria-label="Account actions">
+            @if (status == UserStatus.Locked)
+            {
+                <form class="act" method="post" asp-page-handler="Unlock">
+                    <button type="submit" class="btn">Unlock account</button>
+                    <p>
+                        @if (Model.UnlocksAt is { } unlocksAt)
+                        {
+                            <text>Locked after too many failed sign-ins. It unlocks by itself: @unlocksAt.ToDisplayTime(DateTimeOffset.UtcNow) UTC.</text>
+                        }
+                        else
+                        {
+                            <text>They can sign in again with their current password.</text>
+                        }
+                    </p>
+                </form>
+            }
+            @if (status != UserStatus.Locked || Model.UnlocksAt is not null)
+            {
+                <div class="act"><a asp-page="./Confirm" asp-route-id="@user.Id" asp-route-change="Lock" class="btn quiet danger">Lock account</a><p>Stops them signing in until someone unlocks the account.</p></div>
+            }
+            @if (user.TwoFactorEnabled)
+            {
+                <div class="act"><a asp-page="./Confirm" asp-route-id="@user.Id" asp-route-change="ResetTwoFactor" class="btn quiet">Reset two-factor</a><p>For someone who lost their phone and recovery codes.</p></div>
+            }
+            <div class="act"><a asp-page="./Confirm" asp-route-id="@user.Id" asp-route-change="SignOutEverywhere" class="btn quiet">Sign out everywhere</a><p>Ends their sessions in every app.</p></div>
+        </section>
+    </div>
+</div>

@@ -1,0 +1,13 @@
+@model ActivityEntry
+@switch (Model.TargetKind)
+{
+    case ActivityTarget.User:
+        <a asp-area="Admin" asp-page="/Users/Details" asp-route-id="@Model.TargetId">@Model.TargetName</a>
+        break;
+    case ActivityTarget.Role:
+        <a asp-area="Admin" asp-page="/Roles/Index">@Model.TargetName</a>
+        break;
+    default:
+        <span>@Model.TargetName</span>
+        break;
+}

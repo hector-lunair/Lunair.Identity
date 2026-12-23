@@ -16,16 +16,20 @@ public sealed class Browser(HttpClient client)
         await PageResponse.ReadAsync(await client.GetAsync(url, TestContext.Current.CancellationToken));
 
     /// <summary>Submits the page's form, including its hidden fields, with the given values filled in.</summary>
-    public async Task<PageResponse> SubmitAsync(PageResponse page, params (string Name, string Value)[] values)
+    public Task<PageResponse> SubmitAsync(PageResponse page, params (string Name, string? Value)[] values) =>
+        SubmitFormAsync(page, "form[method=post]", values);
+
+    /// <summary>Submits one of several forms. A value replaces every field with its name, and null removes them.</summary>
+    public async Task<PageResponse> SubmitFormAsync(
+        PageResponse page, string selector, params (string Name, string? Value)[] values)
     {
-        var form = page.Document.QuerySelector<IHtmlFormElement>("main form[method=post]")!; // Skips the header's sign-out form.
+        var form = page.Document.QuerySelector<IHtmlFormElement>($"main {selector}")!; // Skips the header's sign-out form.
         var fields = form.QuerySelectorAll<IHtmlInputElement>("input[name]")
             .Where(input => input.Type != "checkbox" || input.IsChecked)
-            .ToDictionary(input => input.Name!, input => input.Value);
-        foreach (var (name, value) in values)
-        {
-            fields[name] = value;
-        }
+            .Where(input => values.All(value => value.Name != input.Name))
+            .Select(input => KeyValuePair.Create(input.Name!, input.Value))
+            .Concat(values.Where(value => value.Value is not null).Select(value => KeyValuePair.Create(value.Name, value.Value!)))
+            .ToList();
 
         // A form without an action posts back to the page it is on.
         var action = form.GetAttribute("action") is { Length: > 0 } target ? target : page.Url;
@@ -51,6 +55,13 @@ public sealed record PageResponse(
 {
     /// <summary>The error message shown on a sign-in page.</summary>
     public string? Problem => Document.QuerySelector("#problem")?.TextContent;
+
+    /// <summary>The sign-in cookie this response set.</summary>
+    public string SessionCookie =>
+        Assert.Single(Cookies, c => c.StartsWith(".AspNetCore.Identity.Application=")).Split(';')[0];
+
+    /// <summary>The message at the top of an admin page, title and text.</summary>
+    public string? Message => Document.QuerySelector(".msg div")?.TextContent;
 
     public string? Lead => Document.QuerySelector(".lead")?.TextContent;
 

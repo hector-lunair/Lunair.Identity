@@ -1,0 +1,66 @@
+@page
+@model Lunair.Identity.Areas.Admin.Pages.Users.IndexModel
+@{
+    ViewData["Title"] = "Users";
+    ViewData["Section"] = "Users";
+}
+<h1>Users</h1>
+<form class="filters" role="search" method="get">
+    <div class="field wide"><label for="q">Search by email</label><input id="q" name="q" type="search" value="@Model.Q" /></div>
+    <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status" asp-for="Status">
+            <option value="">Any</option>
+            <option>Active</option>
+            <option>Locked</option>
+            <option>Unconfirmed</option>
+        </select>
+    </div>
+    <div class="field">
+        <label for="role">Role</label>
+        <select id="role" name="role" asp-for="Role">
+            <option value="">Any</option>
+            @foreach (var (id, name) in Model.Roles)
+            {
+                <option value="@id">@name</option>
+            }
+            <option value="none">None</option>
+        </select>
+    </div>
+    <div class="field">
+        <label for="twoFactor">Two-factor</label>
+        <select id="twoFactor" name="twoFactor">
+            <option value="">Any</option>
+            <option value="true" selected="@(Model.TwoFactor is true)">On</option>
+            <option value="false" selected="@(Model.TwoFactor is false)">Off</option>
+        </select>
+    </div>
+    <button type="submit" class="btn quiet">Apply</button>
+</form>
+@if (Model.Users.Count > 0)
+{
+    <table class="list" aria-label="Users">
+        <thead><tr><th scope="col" style="width: 35%">Email</th><th scope="col" style="width: 17%">Status</th><th scope="col" style="width: 18%">Role</th><th scope="col" style="width: 12%">Two-factor</th><th scope="col" style="width: 18%">Last sign-in</th></tr></thead>
+        <tbody>
+            @foreach (var (user, roles) in Model.Users)
+            {
+                <tr>
+                    <th scope="row"><a asp-page="./Details" asp-route-id="@user.Id">@(user.Email ?? user.UserName)</a></th>
+                    <td data-label="Status"><partial name="_Status" model="user.GetStatus()" /></td>
+                    <td data-label="Role"><span>@(roles.Count > 0 ? string.Join(", ", roles) : "None")</span></td>
+                    <td data-label="Two-factor"><span>@(user.TwoFactorEnabled ? "On" : "Off")</span></td>
+                    <td data-label="Last sign-in"><partial name="_Time" model="user.LastSignInAt" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <partial name="_Pager" model="Model.Pager" />
+}
+else
+{
+    <div class="blank">
+        <h2>No users match</h2>
+        <p>@(string.IsNullOrEmpty(Model.Q) ? "No account matches these filters." : $"No account{(Model.Pager.Filters.Count > 1 ? " that matches these filters" : "")} has “{Model.Q}” in its email. Check the spelling, or try part of the address.")</p>
+        <a href="@Url.Page("./Index")" class="btn quiet">Clear search and filters</a>
+    </div>
+}

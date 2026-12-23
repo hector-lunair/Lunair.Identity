@@ -1,3 +1,4 @@
+using Lunair.Identity.Administration;
 using Lunair.Identity.Data;
 using Microsoft.AspNetCore.Identity;
 
@@ -6,7 +7,8 @@ namespace Lunair.Identity.Areas.Identity.Pages.Account;
 /// <summary>
 /// A recovery sign-in is never remembered: RememberMe is only kept for the link back to the authenticator page.
 /// </summary>
-public class LoginWithRecoveryCodeModel(SignInManager<ApplicationUser> signInManager) : TwoFactorPageModel(signInManager)
+public class LoginWithRecoveryCodeModel(SignInManager<ApplicationUser> signInManager, SignInHistory history)
+    : TwoFactorPageModel(signInManager, history)
 {
     protected override string WrongCodeMessage => "That recovery code isn’t right, or it was already used.";
 

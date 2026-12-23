@@ -1,0 +1,24 @@
+@model Pager
+<div class="pages">
+    <span class="muted">@Model.Summary</span>
+    @if (Model.Last > 1)
+    {
+        <nav aria-label="Pages">
+            @foreach (var link in Model.Links)
+            {
+                @if (link is { } number)
+                {
+                    <a asp-all-route-data="@Model.LinkTo(number)" aria-current="@(number == Model.Page ? "page" : null)">@number</a>
+                }
+                else
+                {
+                    <span>…</span>
+                }
+            }
+            @if (Model.Page < Model.Last)
+            {
+                <a asp-all-route-data="@Model.LinkTo(Model.Page + 1)">Next</a>
+            }
+        </nav>
+    }
+</div>

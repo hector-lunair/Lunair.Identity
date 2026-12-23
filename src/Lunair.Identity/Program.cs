@@ -1,7 +1,10 @@
 using System.Security.Cryptography.X509Certificates;
+using Lunair.Identity.Administration;
+using Lunair.Identity.Areas.Identity;
 using Lunair.Identity.Data;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Quartz;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -29,7 +32,9 @@ builder.Services.AddDataProtection()
     .PersistKeysToDbContext<ApplicationDbContext>();
 
 builder.Services.AddControllers();
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options => options.Conventions.AddAreaFolderApplicationModelConvention(
+    "Identity", "/Account/Manage", page => page.Filters.Add(new TypeFilterAttribute<AccountSettingsSessionFilter>())));
+builder.Services.AddAdminArea();
 
 // Runs OpenIddict's periodic cleanup of expired tokens and authorizations.
 builder.Services.AddQuartz();
@@ -81,7 +86,19 @@ builder.Services.AddOpenIddict()
                .EnableUserInfoEndpointPassthrough();
     });
 
+var isGrantAdminCommand = args is [GrantAdminCommand.Name, ..];
+if (isGrantAdminCommand)
+{
+    builder.Logging.ClearProviders(); // Database logs would bury the command's answer.
+}
+
 var app = builder.Build();
+
+if (isGrantAdminCommand)
+{
+    Environment.ExitCode = await GrantAdminCommand.RunAsync(app.Services, args, Console.Out);
+    return;
+}
 
 if (app.Environment.IsDevelopment())
 {

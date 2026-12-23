@@ -1,0 +1,19 @@
+@page "{id}"
+@model Lunair.Identity.Areas.Admin.Pages.Roles.DeleteModel
+@{
+    ViewData["Title"] = $"Delete {Model.Role.Name}?";
+    ViewData["Section"] = "Roles";
+}
+<div class="narrow form">
+    <a asp-page="./Index" class="back">Back to roles</a>
+    <h1>Delete @Model.Role.Name?</h1>
+    @if (Model.UserCount > 0)
+    {
+        <p>@Model.UserCount.ToCount("user") will lose this role, and anything it lets them do in Lunair apps. Their accounts stay. You can’t undo this.</p>
+    }
+    else
+    {
+        <p>Nobody has this role. You can’t undo this.</p>
+    }
+    <form class="row" method="post"><button type="submit" class="btn danger">Delete role</button><a asp-page="./Index" class="btn quiet">Cancel</a></form>
+</div>

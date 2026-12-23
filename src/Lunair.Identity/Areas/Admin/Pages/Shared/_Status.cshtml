@@ -1,0 +1,19 @@
+@model UserStatus
+<span class="state">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        @switch (Model)
+        {
+            case UserStatus.Active:
+                <circle cx="8" cy="8" r="6.5" fill="currentColor" />
+                break;
+            case UserStatus.Unconfirmed:
+                <path d="M8 1.5 A6.5 6.5 0 0 1 8 14.5 Z" fill="currentColor" />
+                break;
+            case UserStatus.Locked:
+                <path d="M4.5 8 H11.5" stroke="currentColor" stroke-width="2" />
+                break;
+        }
+        <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+    </svg>
+    @Model
+</span>

@@ -1,0 +1,11 @@
+@if (TempData["MessageTitle"] is string title)
+{
+    var isProblem = TempData["MessageIsProblem"] is true;
+    <div class="msg @(isProblem ? "bad" : null)" role="@(isProblem ? "alert" : "status")">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="8.5" />
+            <path d="@(isProblem ? "M10 5.5 V10.8 M10 14.2 V14.3" : "M6 10.3 L8.8 13 L14 7.4")" />
+        </svg>
+        <div><b>@title</b>@TempData["MessageText"]</div>
+    </div>
+}

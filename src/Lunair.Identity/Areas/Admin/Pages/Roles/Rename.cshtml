@@ -1,0 +1,22 @@
+@page "{id}"
+@model Lunair.Identity.Areas.Admin.Pages.Roles.RenameModel
+@{
+    ViewData["Title"] = $"Rename {Model.Role.Name}";
+    ViewData["Section"] = "Roles";
+}
+<div class="narrow form">
+    <a asp-page="./Index" class="back">Back to roles</a>
+    <h1>Rename @Model.Role.Name</h1>
+    <p>@Model.UserCount.ToCount("user") @(Model.UserCount == 1 ? "has" : "have") this role. Apps that check for the name “@Model.Role.Name” must be updated too.</p>
+    <form class="form" method="post">
+        <div class="field">
+            <label for="name">Role name</label>
+            <input id="name" name="name" type="text" maxlength="@RoleAdministration.MaxNameLength" value="@Model.Name" aria-describedby="problem" aria-invalid="@(Model.Problem is null ? null : "true")" />
+            @if (Model.Problem is not null)
+            {
+                <span class="err" id="problem" role="alert">@Model.Problem</span>
+            }
+        </div>
+        <div class="row"><button type="submit" class="btn">Rename role</button><a asp-page="./Index" class="btn quiet">Cancel</a></div>
+    </form>
+</div>

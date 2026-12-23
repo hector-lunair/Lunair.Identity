@@ -91,6 +91,25 @@ public class OpenIdConnectTests(IdentityApp app)
         Assert.Equal("invalid_grant", error.GetProperty("error").GetString());
     }
 
+    [Theory]
+    [InlineData("SignOutEverywhere")]
+    [InlineData("Lock")]
+    public async Task Administrator_can_end_a_users_sessions(string change)
+    {
+        var email = await app.CreateUserAsync();
+        var browser = app.OpenBrowser();
+        var tokens = await GetTokensAsync(browser, email);
+        Assert.StartsWith(RedirectUri, (await browser.GetAsync(AuthorizeUrl())).Location);
+
+        var (administrator, _, _) = await app.SignInAdministratorAsync();
+        await administrator.SubmitAsync(
+            await administrator.GetAsync($"/Admin/Users/Confirm/{await app.GetIdAsync(email)}/{change}"));
+
+        // The app can't refresh, or use the browser's old session to get new tokens.
+        Assert.Equal(HttpStatusCode.BadRequest, (await RefreshAsync(browser, tokens)).Status);
+        Assert.Contains(Browser.LoginPath, (await browser.GetAsync(AuthorizeUrl())).Location);
+    }
+
     [Fact]
     public async Task Code_is_useless_without_the_verifier()
     {
