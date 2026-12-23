@@ -1,9 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Lunair.Identity.Administration;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace Lunair.Identity.Tests;
@@ -12,7 +15,7 @@ namespace Lunair.Identity.Tests;
 public class OpenIdConnectTests(IdentityApp app)
 {
     private const string ClientId = "lunair-mobile-dev";
-    private const string RedirectUri = "com.lunair.app.dev:/callback";
+    public const string RedirectUri = "com.lunair.app.dev:/callback";
     private const string Verifier = "a-code-verifier-that-is-at-least-43-characters-long";
 
     [Fact]
@@ -108,6 +111,75 @@ public class OpenIdConnectTests(IdentityApp app)
         // The app can't refresh, or use the browser's old session to get new tokens.
         Assert.Equal(HttpStatusCode.BadRequest, (await RefreshAsync(browser, tokens)).Status);
         Assert.Contains(Browser.LoginPath, (await browser.GetAsync(AuthorizeUrl())).Location);
+    }
+
+    [Fact]
+    public async Task Scope_ties_the_token_to_its_api_until_it_is_taken_away()
+    {
+        var (orders, stock) = (await app.CreateScopeAsync("orders-api"), await app.CreateScopeAsync("stock-api"));
+        var clientId = await app.CreateClientAppAsync(orders, stock, "email", "offline_access");
+        var browser = app.OpenBrowser();
+        var tokens = await GetTokensAsync(browser, await app.CreateUserAsync(),
+            ("client_id", clientId), ("scope", $"openid email offline_access {orders} {stock}"));
+        Assert.Equal(["orders-api", "stock-api"], AccessToken(tokens).Audiences.Order());
+
+        // The scope now opens another API, and the app loses the other scope and the email.
+        await ChangeAsync<ScopeAdministration>(async administration => await administration.UpdateAsync(new ClaimsPrincipal(),
+            (await administration.ListAsync()).Single(s => s.Value == orders), new ScopeForm { Name = orders, Apis = "sales-api" }));
+        await ChangeAsync<ClientAppAdministration>(async administration => await administration.UpdateAsync(new ClaimsPrincipal(),
+            (await administration.ListAsync()).Single(a => a.ClientId == clientId),
+            new ClientAppForm { Name = clientId, RedirectAddresses = RedirectUri, Scopes = [orders, "offline_access"] }));
+
+        var (status, refreshed) = await RefreshAsync(browser, tokens, clientId);
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(["sales-api"], AccessToken(refreshed).Audiences);
+        Assert.False(AccessToken(refreshed).TryGetClaim("email", out _));
+
+        await ChangeAsync<ScopeAdministration>(async administration => await administration.DeleteAsync(new ClaimsPrincipal(),
+            (await administration.ListAsync()).Single(s => s.Value == orders)));
+        (status, refreshed) = await RefreshAsync(browser, refreshed, clientId);
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Empty(AccessToken(refreshed).Audiences);
+    }
+
+    [Fact]
+    public async Task App_can_only_ask_for_its_scopes()
+    {
+        var clientId = await app.CreateClientAppAsync("email");
+        var other = await app.CreateScopeAsync("orders-api");
+
+        foreach (var scope in new[] { "profile", "offline_access", other })
+        {
+            var response = await app.OpenBrowser().GetAsync(AuthorizeUrl(("client_id", clientId), ("scope", $"openid {scope}")));
+            Assert.Contains("error", response.Location is null ? response.Body : Query(response).Keys.First());
+            Assert.DoesNotContain(Browser.LoginPath, response.Location ?? "");
+        }
+
+        Assert.Contains(Browser.LoginPath,
+            (await app.OpenBrowser().GetAsync(AuthorizeUrl(("client_id", clientId), ("scope", "openid email")))).Location);
+    }
+
+    [Fact]
+    public async Task Deleted_app_loses_access()
+    {
+        var clientId = await app.CreateClientAppAsync("offline_access");
+        var browser = app.OpenBrowser();
+        var overrides = new[] { ("client_id", clientId), ("scope", "openid offline_access") };
+        var tokens = await GetTokensAsync(browser, await app.CreateUserAsync(), overrides);
+
+        await ChangeAsync<ClientAppAdministration>(async administration => await administration.DeleteAsync(new ClaimsPrincipal(),
+            (await administration.ListAsync()).Single(a => a.ClientId == clientId)));
+
+        Assert.NotEqual(HttpStatusCode.OK, (await RefreshAsync(browser, tokens, clientId)).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.GetAsync(AuthorizeUrl(overrides))).Status);
+    }
+
+    private static JsonWebToken AccessToken(JsonElement tokens) => new(tokens.GetProperty("access_token").GetString());
+
+    private async Task ChangeAsync<T>(Func<T, Task> change) where T : notnull
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await change(scope.ServiceProvider.GetRequiredService<T>());
     }
 
     [Fact]
@@ -239,31 +311,34 @@ public class OpenIdConnectTests(IdentityApp app)
     private static async Task<JsonElement> GetTokensAsync(
         Browser browser, string email, params (string Name, string Value)[] overrides)
     {
-        var (status, body) = await ExchangeAsync(browser, await GetCodeAsync(browser, email, overrides));
+        var (status, body) = await ExchangeAsync(browser, await GetCodeAsync(browser, email, overrides),
+            clientId: overrides.FirstOrDefault(o => o.Name == "client_id").Value ?? ClientId);
         Assert.Equal(HttpStatusCode.OK, status);
         return body;
     }
 
     private static Task<(HttpStatusCode Status, JsonElement Body)> ExchangeAsync(
-        Browser browser, string code, string verifier = Verifier) => PostTokenAsync(browser, new()
+        Browser browser, string code, string verifier = Verifier, string clientId = ClientId) => PostTokenAsync(browser, new()
     {
         ["grant_type"] = "authorization_code",
         ["code"] = code,
         ["redirect_uri"] = RedirectUri,
-        ["code_verifier"] = verifier
+        ["code_verifier"] = verifier,
+        ["client_id"] = clientId
     });
 
-    private static Task<(HttpStatusCode Status, JsonElement Body)> RefreshAsync(Browser browser, JsonElement tokens) =>
+    private static Task<(HttpStatusCode Status, JsonElement Body)> RefreshAsync(
+        Browser browser, JsonElement tokens, string clientId = ClientId) =>
         PostTokenAsync(browser, new()
         {
             ["grant_type"] = "refresh_token",
-            ["refresh_token"] = tokens.GetProperty("refresh_token").GetString()!
+            ["refresh_token"] = tokens.GetProperty("refresh_token").GetString()!,
+            ["client_id"] = clientId
         });
 
     private static async Task<(HttpStatusCode Status, JsonElement Body)> PostTokenAsync(
         Browser browser, Dictionary<string, string> parameters)
     {
-        parameters["client_id"] = ClientId;
         return await ReadJsonAsync(await browser.Client.PostAsync(
             "/connect/token", new FormUrlEncodedContent(parameters), TestContext.Current.CancellationToken));
     }

@@ -1,0 +1,20 @@
+@page "{id}"
+@model Lunair.Identity.Areas.Admin.Pages.Scopes.DeleteModel
+@{
+    ViewData["Title"] = $"Delete {Model.Scope.Name}?";
+    ViewData["Section"] = "Scopes";
+}
+<div class="narrow form">
+    <a asp-page="./Edit" asp-route-id="@Model.Scope.Id" class="back">Back to @Model.Scope.Name</a>
+    <h1>Delete @Model.Scope.Name?</h1>
+    @if (Model.Apps.Count > 0)
+    {
+        <p>@string.Join(", ", Model.Apps) will lose access to @string.Join(", ", Model.Scope.Apis) within an hour. People can’t sign in to an app that still asks for <code>@Model.Scope.Value</code>, so update the app first.</p>
+        <p>You can’t undo this.</p>
+    }
+    else
+    {
+        <p>No client app is allowed to ask for it. You can’t undo this.</p>
+    }
+    <form class="row" method="post"><button type="submit" class="btn danger">Delete scope</button><a asp-page="./Edit" asp-route-id="@Model.Scope.Id" class="btn quiet">Cancel</a></form>
+</div>

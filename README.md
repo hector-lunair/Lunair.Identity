@@ -37,9 +37,10 @@ GitHub Actions also runs them, with a SonarQube Cloud analysis, on pull requests
 
 ## Administration
 
-The Admin area, at `/Admin`, manages users and roles and shows the activity log. It only opens for accounts with the `Administrator` role that signed in with two-factor.
+The Admin area, at `/Admin`, manages users, roles, client apps and scopes, and shows the activity log. It only opens for accounts with the `Administrator` role that signed in with two-factor.
 
 - Locking an account or signing it out everywhere ends its sessions at once, but apps can keep using their current access token until it expires, for up to an hour. Role changes reach apps the same way.
+- Changes to client apps and scopes also reach people who are already signed in when the app renews its access, within an hour. New sign-ins use them at once.
 - The last administrator can't be locked or lose the role.
 - The activity log keeps email addresses, also after an account is deleted.
 
@@ -75,6 +76,28 @@ Anyone who can run this command can become an administrator, so restrict access 
 - Request `offline_access` to get a refresh token.
 - Access tokens are signed JWTs, so APIs can validate them with the standard `JwtBearer` handler.
 - Only first-party clients are supported, because there is no consent page.
+
+Register other apps at `/Admin/Apps`. Addresses on `localhost` are only accepted in Development.
+
+### Protect an API
+
+1. At `/Admin/Scopes`, add a scope such as `orders.read` and list the APIs that accept it, such as `lunair-orders-api`. OpenIddict has no separate record for an API: the scope holds its name.
+2. At `/Admin/Apps`, allow the scope in each app that needs it, and make the app request it.
+3. In the API, check both the audience and the scope:
+
+   ```csharp
+   builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+       .AddJwtBearer(options =>
+       {
+           options.Authority = "https://localhost:7204/";
+           options.Audience = "lunair-orders-api";
+           options.MapInboundClaims = false;
+       });
+
+   // The token lists its scopes in one claim, separated by spaces.
+   builder.Services.AddAuthorizationBuilder().AddPolicy("orders.read", policy => policy
+       .RequireAssertion(context => context.User.FindFirst("scope")?.Value.Split(' ').Contains("orders.read") is true));
+   ```
 
 The local client is defined in `src/Lunair.Identity/Data/DevelopmentSeeder.cs`. It is only created if missing, so to apply changes to it, delete its row or reset the local database.
 

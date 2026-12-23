@@ -1,0 +1,32 @@
+@page
+@model Lunair.Identity.Areas.Admin.Pages.Apps.IndexModel
+@{
+    ViewData["Title"] = "Client apps";
+    ViewData["Section"] = "Apps";
+}
+@if (Model.Apps.Count > 0)
+{
+    <div class="head"><h1>Client apps</h1><a asp-page="./Edit" class="btn">Add client app</a></div>
+    <partial name="_Message" />
+    <table class="list" aria-label="Client apps">
+        <thead><tr><th scope="col" style="width: 20%">Name</th><th scope="col" style="width: 19%">Client ID</th><th scope="col" style="width: 33%">Redirect addresses</th><th scope="col" style="width: 28%">Allowed scopes</th></tr></thead>
+        <tbody>
+            @foreach (var app in Model.Apps)
+            {
+                <tr>
+                    <th scope="row"><a asp-page="./Edit" asp-route-id="@app.Id">@app.Name</a></th>
+                    <td data-label="Client ID"><code>@app.ClientId</code></td>
+                    <td data-label="Redirect addresses"><span>@foreach (var address in app.RedirectAddresses) {<span class="line">@address</span>}</span></td>
+                    <td data-label="Allowed scopes"><span>@Model.DescribeScopes(app)</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="muted">@Model.Apps.Count.ToCount("client app")</p>
+}
+else
+{
+    <h1>Client apps</h1>
+    <partial name="_Message" />
+    <div class="blank"><h2>No client apps yet</h2><p>An app must be registered here before people can sign in to it with their Lunair account.</p><a asp-page="./Edit" class="btn">Add client app</a></div>
+}

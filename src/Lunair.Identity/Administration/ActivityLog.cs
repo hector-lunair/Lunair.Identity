@@ -15,10 +15,10 @@ public sealed class ActivityLog(ApplicationDbContext db)
 
     /// <param name="administrator">Null for changes made from the command line.</param>
     public void Record(ClaimsPrincipal? administrator, ActivityAction action, ApplicationUser user, string? details = null) =>
-        Add(administrator, action, ActivityTarget.User, user.Id, user.Email ?? user.Id, details);
+        Record(administrator, action, ActivityTarget.User, user.Id, user.Email ?? user.Id, details);
 
     public void Record(ClaimsPrincipal administrator, ActivityAction action, IdentityRole role, string? details = null) =>
-        Add(administrator, action, ActivityTarget.Role, role.Id, role.Name!, details);
+        Record(administrator, action, ActivityTarget.Role, role.Id, role.Name!, details);
 
     public void RecordSignIn(ApplicationUser user, ActivityAction action, string appName) =>
         Add(user.Id, user.Email ?? user.Id, action, ActivityTarget.App, null, appName);
@@ -26,7 +26,7 @@ public sealed class ActivityLog(ApplicationDbContext db)
     public void RecordAutomaticLock(ApplicationUser user) =>
         Add(null, System, ActivityAction.AccountLocked, ActivityTarget.User, user.Id, user.Email ?? user.Id, "Too many failed sign-ins");
 
-    private void Add(ClaimsPrincipal? administrator, ActivityAction action,
+    public void Record(ClaimsPrincipal? administrator, ActivityAction action,
         ActivityTarget targetKind, string targetId, string targetName, string? details) =>
         Add(administrator?.FindFirstValue(ClaimTypes.NameIdentifier),
             administrator is null ? CommandLine : administrator.Identity?.Name ?? "Unknown",

@@ -1,0 +1,17 @@
+@model TextField
+<div class="field">
+    <label for="@Model.Id">@Model.Label</label>
+    <span class="hint" id="@Model.Id-hint">@Model.Hint</span>
+    @if (Model.Rows > 1)
+    {
+        <textarea id="@Model.Id" name="@Model.Id" rows="@Model.Rows" spellcheck="false" aria-describedby="@Model.DescribedBy" aria-invalid="@(Model.Problem is null ? null : "true")">@Model.Value</textarea>
+    }
+    else
+    {
+        <input id="@Model.Id" name="@Model.Id" type="text" autocomplete="off" value="@Model.Value" maxlength="@Model.MaxLength" readonly="@Model.IsReadOnly" aria-describedby="@Model.DescribedBy" aria-invalid="@(Model.Problem is null ? null : "true")" />
+    }
+    @if (Model.Problem is not null)
+    {
+        <span class="err" id="@Model.Id-problem">@Model.Problem</span>
+    }
+</div>

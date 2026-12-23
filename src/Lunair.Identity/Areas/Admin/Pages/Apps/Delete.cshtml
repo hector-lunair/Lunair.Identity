@@ -1,0 +1,22 @@
+@page "{id}"
+@model Lunair.Identity.Areas.Admin.Pages.Apps.DeleteModel
+@{
+    ViewData["Title"] = $"Delete {Model.App.Name}?";
+    ViewData["Section"] = "Apps";
+}
+<div class="narrow form">
+    <a asp-page="./Edit" asp-route-id="@Model.App.Id" class="back">Back to @Model.App.Name</a>
+    <h1>Delete @Model.App.Name?</h1>
+    <p>Everyone who uses this app will be signed out of it within an hour and won’t be able to sign in again. You can’t undo this. Adding it again later means setting it up from the start.</p>
+    <form class="form" method="post">
+        <div class="field">
+            <label for="confirmation">Type <code>@Model.App.ClientId</code> to confirm</label>
+            <input id="confirmation" name="confirmation" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="problem" aria-invalid="@(Model.Problem is null ? null : "true")" />
+            @if (Model.Problem is not null)
+            {
+                <span class="err" id="problem" role="alert">@Model.Problem</span>
+            }
+        </div>
+        <div class="row"><button type="submit" class="btn danger">Delete app</button><a asp-page="./Edit" asp-route-id="@Model.App.Id" class="btn quiet">Cancel</a></div>
+    </form>
+</div>

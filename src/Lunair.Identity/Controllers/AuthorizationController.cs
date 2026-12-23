@@ -80,7 +80,6 @@ public class AuthorizationController(
             TokenValidationParameters.DefaultAuthenticationType, Claims.Name, Claims.Role);
 
         identity.SetScopes(request.GetScopes());
-        identity.SetResources(await scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
 
         return await IssueTokensAsync(identity, user);
     }
@@ -105,10 +104,35 @@ public class AuthorizationController(
             return Error(Errors.InvalidGrant, "The user can no longer sign in.");
         }
 
+        principal.SetScopes(await GetAllowedScopesAsync(request.ClientId!, principal.GetScopes()));
+        // OpenIddict copies these from the old token when the new one has none, so an app would
+        // keep its last API. They are set again below, from the scopes.
+        principal.SetResources(Array.Empty<string>());
+
         var identity = new ClaimsIdentity(principal.Claims,
             TokenValidationParameters.DefaultAuthenticationType, Claims.Name, Claims.Role);
 
         return await IssueTokensAsync(identity, user);
+    }
+
+    // An administrator may have taken a scope away from the app since the person signed in.
+    // OpenIddict only checks the scopes of new sign-ins.
+    private async Task<List<string>> GetAllowedScopesAsync(string clientId, IEnumerable<string> scopes)
+    {
+        var application = await applicationManager.FindByClientIdAsync(clientId)
+            ?? throw new InvalidOperationException("The client application cannot be found.");
+
+        var allowed = new List<string>();
+        foreach (var scope in scopes)
+        {
+            if (scope is Scopes.OpenId or Scopes.OfflineAccess
+                || await applicationManager.HasPermissionAsync(application, Permissions.Prefixes.Scope + scope))
+            {
+                allowed.Add(scope);
+            }
+        }
+
+        return allowed;
     }
 
     [Authorize(AuthenticationSchemes = OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)]
@@ -146,9 +170,10 @@ public class AuthorizationController(
         return Ok(claims);
     }
 
-    // Reloads the user's claims each time, so a refresh picks up role and profile changes.
+    // Reloads the user's claims and the scopes' APIs each time, so a refresh picks up any changes.
     private async Task<IActionResult> IssueTokensAsync(ClaimsIdentity identity, ApplicationUser user)
     {
+        identity.SetResources(await scopeManager.ListResourcesAsync(identity.GetScopes()).ToListAsync());
         identity.SetClaim(Claims.Subject, await userManager.GetUserIdAsync(user))
                 .SetClaim(Claims.Email, await userManager.GetEmailAsync(user))
                 .SetClaim(Claims.Name, await userManager.GetUserNameAsync(user))

@@ -1,0 +1,32 @@
+@page
+@model Lunair.Identity.Areas.Admin.Pages.Scopes.IndexModel
+@{
+    ViewData["Title"] = "Scopes";
+    ViewData["Section"] = "Scopes";
+}
+@if (Model.Scopes.Count > 0)
+{
+    <div class="head"><h1>Scopes</h1><a asp-page="./Edit" class="btn">Add scope</a></div>
+    <partial name="_Message" />
+    <table class="list" aria-label="Scopes">
+        <thead><tr><th scope="col" style="width: 27%">Name</th><th scope="col" style="width: 23%">Scope</th><th scope="col" style="width: 30%">APIs</th><th scope="col" style="width: 20%">Allowed for</th></tr></thead>
+        <tbody>
+            @foreach (var (scope, apps) in Model.Scopes)
+            {
+                <tr>
+                    <th scope="row"><a asp-page="./Edit" asp-route-id="@scope.Id">@scope.Name</a></th>
+                    <td data-label="Scope"><code>@scope.Value</code></td>
+                    <td data-label="APIs"><span>@foreach (var api in scope.Apis) {<code class="line">@api</code>}</span></td>
+                    <td data-label="Allowed for"><span>@apps.ToCount("client app")</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <h1>Scopes</h1>
+    <partial name="_Message" />
+    <div class="blank"><h2>No API scopes yet</h2><p>A scope lets an app use one or more of your APIs. Add one here, then allow it in the client app.</p><a asp-page="./Edit" class="btn">Add scope</a></div>
+}
+<p class="muted">Built in, and always available for client apps: @foreach (var scope in ScopeAdministration.BuiltIn) {<code>@scope.Value</code>@(scope == ScopeAdministration.BuiltIn[^1] ? "." : ", ")}</p>

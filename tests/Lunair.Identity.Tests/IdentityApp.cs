@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Lunair.Identity.Administration;
 using Lunair.Identity.Data;
 using Lunair.Identity.Tests;
@@ -74,6 +75,30 @@ public sealed class IdentityApp : WebApplicationFactory<Program>, IAsyncLifetime
         var role = new IdentityRole(name ?? $"Role {Guid.NewGuid():N}");
         Assert.True((await scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>().CreateAsync(role)).Succeeded);
         return role.Name!;
+    }
+
+    /// <summary>Registers an app like the local mobile one, allowed to ask for the given scopes.</summary>
+    /// <returns>Its client ID, which is also its name.</returns>
+    public async Task<string> CreateClientAppAsync(params string[] scopes)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var clientId = $"app-{Guid.NewGuid():N}";
+        Assert.Empty(await scope.ServiceProvider.GetRequiredService<ClientAppAdministration>().CreateAsync(new ClaimsPrincipal(),
+            new ClientAppForm
+            {
+                Name = clientId, ClientId = clientId, RedirectAddresses = OpenIdConnectTests.RedirectUri, Scopes = [.. scopes]
+            }));
+        return clientId;
+    }
+
+    /// <returns>The scope's name.</returns>
+    public async Task<string> CreateScopeAsync(string api)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var value = $"scope-{Guid.NewGuid():N}";
+        Assert.Empty(await scope.ServiceProvider.GetRequiredService<ScopeAdministration>().CreateAsync(new ClaimsPrincipal(),
+            new ScopeForm { Name = value, Value = value, Apis = api }));
+        return value;
     }
 
     /// <returns>What was done to the account, oldest first.</returns>

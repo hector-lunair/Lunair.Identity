@@ -1,0 +1,16 @@
+@model IReadOnlyList<FieldProblem>
+@if (Model.Count > 0)
+{
+    <div class="msg bad" role="alert">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="8.5" /><path d="M10 5.5 V10.8 M10 14.2 V14.3" /></svg>
+        <div>
+            <b>Nothing was saved. Fix @Model.Count.ToCount("field").</b>
+            <ul>
+                @foreach (var problem in Model)
+                {
+                    <li><a href="#@problem.Field">@problem.Summary</a></li>
+                }
+            </ul>
+        </div>
+    </div>
+}

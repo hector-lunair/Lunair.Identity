@@ -39,7 +39,13 @@ public enum ActivityAction
     RolesChanged,
     RoleCreated,
     RoleRenamed,
-    RoleDeleted
+    RoleDeleted,
+    AppAdded,
+    AppChanged,
+    AppDeleted,
+    ScopeCreated,
+    ScopeChanged,
+    ScopeDeleted
 }
 
 /// <summary>Stored by name: renaming a value breaks existing entries.</summary>
@@ -47,5 +53,6 @@ public enum ActivityTarget
 {
     User,
     Role,
-    App
+    App,
+    Scope
 }

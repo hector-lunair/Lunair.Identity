@@ -1,0 +1,25 @@
+@page "{id?}"
+@model Lunair.Identity.Areas.Admin.Pages.Scopes.EditModel
+@{
+    var isNew = Model.Scope is null;
+    var title = Model.Scope?.Name ?? "Add scope";
+    var form = Model.Form;
+    ViewData["Title"] = title;
+    ViewData["Section"] = "Scopes";
+}
+<div class="narrow form">
+    <a asp-page="./Index" class="back">Back to scopes</a>
+    <h1>@title</h1>
+    <partial name="_Problems" model="Model.Problems" />
+    <form class="form" method="post">
+        <partial name="_Field" model='new TextField("name", "Name", "Administrators see this when they choose what an app may ask for.", form.Name, Model.Problems, MaxLength: ScopeAdministration.MaxLength)' />
+        <partial name="_Field" model='new TextField("value", "Scope", isNew ? "What apps ask for, such as orders.read. It can’t be changed later." : "Can’t be changed, because apps and APIs use it.", isNew ? form.Value : Model.Scope!.Value, Model.Problems, MaxLength: ScopeAdministration.MaxLength, IsReadOnly: !isNew)' />
+        <partial name="_Field" model='new TextField("description", "Description", "What it lets an app do. Optional.", form.Description, Model.Problems, MaxLength: ScopeAdministration.MaxLength)' />
+        <partial name="_Field" model='new TextField("apis", "APIs", "The APIs that accept it, such as lunair-orders-api. One per line, exactly as each API checks it (the token’s audience).", form.Apis, Model.Problems, Rows: 3)' />
+        <div class="row"><button type="submit" class="btn">@(isNew ? "Add scope" : "Save changes")</button><a asp-page="./Index" class="btn quiet">Cancel</a></div>
+    </form>
+    @if (Model.Scope is { } scope)
+    {
+        <section class="sect apart"><h2>Delete this scope</h2><p>Apps will no longer be able to ask for it.</p><div><a asp-page="./Delete" asp-route-id="@scope.Id" class="btn quiet danger">Delete scope</a></div></section>
+    }
+</div>
