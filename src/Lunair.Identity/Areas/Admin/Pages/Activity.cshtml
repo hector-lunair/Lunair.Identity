@@ -1,0 +1,44 @@
+@page
+@model ActivityModel
+@{
+    ViewData["Title"] = "Activity log";
+}
+<h1>Activity log</h1>
+
+@if (Model.Entries.Count == 0)
+{
+    <p>No activity yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">When (UTC)</th>
+                    <th scope="col">Who</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Account</th>
+                    <th scope="col">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Model.Entries)
+                {
+                    <tr>
+                        <td><time datetime="@entry.OccurredAt.ToString("O")">@entry.OccurredAt.ToString("yyyy-MM-dd HH:mm")</time></td>
+                        <td>@entry.ActorName</td>
+                        <td>@entry.Action</td>
+                        <td>@entry.TargetName</td>
+                        <td>@entry.Details</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.OlderThan is { } olderThan)
+{
+    <a asp-page="./Activity" asp-route-before="@olderThan">Older activity</a>
+}

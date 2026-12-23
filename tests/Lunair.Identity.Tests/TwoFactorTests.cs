@@ -120,7 +120,7 @@ public class TwoFactorTests(IdentityApp app)
     }
 
     /// <summary>What an authenticator app shows (RFC 6238).</summary>
-    private static string CreateCode(string base32Key, int stepOffset = 0)
+    internal static string CreateCode(string base32Key, int stepOffset = 0)
     {
         const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
         var bits = string.Concat(base32Key.Select(c => alphabet.IndexOf(c).ToString("B5", CultureInfo.InvariantCulture)));

@@ -35,6 +35,27 @@ node --test tests/Lunair.Identity.Tests/auth.test.mjs   # the sign-in pages' scr
 
 GitHub Actions also runs them, with a SonarQube Cloud analysis, on pull requests and pushes to `main`.
 
+## Administration
+
+The Admin area only opens for accounts with the `Admin` role that signed in with two-factor. So far it has the activity log, at `/Admin/Activity`.
+
+To make an existing account an administrator:
+
+1. Create the account and confirm its email.
+2. Run the command for your environment:
+
+   ```sh
+   # Local
+   dotnet run --project src/Lunair.Identity --launch-profile https -- grant-admin you@example.com
+
+   # Production: the container image, with the same settings as the app
+   docker run --rm --env-file <settings> <image> grant-admin you@example.com
+   ```
+
+3. Turn on two-factor at `/Identity/Account/Manage/TwoFactorAuthentication`, then sign out and sign in again.
+
+Anyone who can run this command can become an administrator, so restrict access to the production settings.
+
 ## Connect a client
 
 | Setting | Local value |
