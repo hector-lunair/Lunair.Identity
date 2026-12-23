@@ -1,0 +1,11 @@
+# Only the source code is needed to build images.
+*
+!src
+
+**/bin
+**/obj
+**/*.user
+**/.env*
+**/*.pfx
+# Local development settings, including the local database password.
+**/appsettings.Development.json

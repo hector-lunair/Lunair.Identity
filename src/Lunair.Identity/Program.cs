@@ -1,5 +1,6 @@
 using System.Security.Cryptography.X509Certificates;
 using Lunair.Identity.Data;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Quartz;
@@ -20,6 +21,12 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
+
+// Keep the keys that protect cookies and form tokens in the database: containers lose their files
+// when replaced, and every instance must use the same keys. Renaming the app signs everyone out.
+builder.Services.AddDataProtection()
+    .SetApplicationName("Lunair.Identity")
+    .PersistKeysToDbContext<ApplicationDbContext>();
 
 builder.Services.AddControllers();
 builder.Services.AddRazorPages();

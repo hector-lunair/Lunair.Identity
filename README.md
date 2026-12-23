@@ -78,9 +78,23 @@ Required settings:
 | `OpenIddict__Issuer` | Public URL, such as `https://identity.example.com/`. Changing it later invalidates issued tokens. |
 | `OpenIddict__SigningCertificate` | Base64-encoded PFX without a password |
 | `OpenIddict__EncryptionCertificate` | Base64-encoded PFX without a password |
-| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` on Linux App Service, where HTTPS ends at the proxy |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` when HTTPS ends at a proxy, as in Azure App Service and Container Apps |
 
 Keep the connection string and certificates in Key Vault, never in this repository. Use two different certificates.
+
+### Container image
+
+Build from the repository root. Azure runs `linux/amd64`, so set the platform when building on an Apple silicon Mac:
+
+```sh
+docker build --platform linux/amd64 -f src/Lunair.Identity/Dockerfile -t lunair-identity .
+```
+
+- The container listens for HTTP on port 8080 and runs as a non-root user. HTTPS must end at the proxy in front of it.
+- No settings or secrets are in the image. Pass the settings above as environment variables.
+- The image has no shell, so `docker exec ... sh` doesn't work.
+- Containers can be replaced or run side by side without signing people out: the keys that protect the sign-in cookies are in the `DataProtectionKeys` table. They are not encrypted there, so restrict access to the database and its backups.
+- Rebuild regularly to pick up .NET and Ubuntu security updates, adding `--pull` to get the latest base images.
 
 ### Before going live
 
