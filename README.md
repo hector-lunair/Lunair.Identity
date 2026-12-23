@@ -30,6 +30,7 @@ Docker must be running: the tests start a temporary PostgreSQL container, so the
 
 ```sh
 dotnet test --solution Lunair.slnx
+node --test tests/Lunair.Identity.Tests/auth.test.mjs   # the sign-in pages' script
 ```
 
 GitHub Actions also runs them, with a SonarQube Cloud analysis, on pull requests and pushes to `main`.

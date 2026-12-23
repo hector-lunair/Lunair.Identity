@@ -50,6 +50,7 @@ jobs:
           /k:"hector-lunair_Lunair.Identity"
           /d:sonar.token="$SONAR_TOKEN"
           /d:sonar.cs.vscoveragexml.reportsPaths="$GITHUB_WORKSPACE/TestResults/coverage.xml"
+          /d:sonar.javascript.lcov.reportPaths="$GITHUB_WORKSPACE/TestResults/lcov.info"
 
       - name: Build
         run: dotnet build Lunair.slnx --configuration Release --no-incremental
@@ -60,6 +61,13 @@ jobs:
           dotnet test --solution Lunair.slnx --configuration Release --no-build
           --results-directory TestResults
           --coverage --coverage-output-format xml --coverage-output coverage.xml
+
+      - name: Test the sign-in page script
+        run: >-
+          node --test --experimental-test-coverage
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=TestResults/lcov.info
+          tests/Lunair.Identity.Tests/auth.test.mjs
 
       - name: End analysis
         env:

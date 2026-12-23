@@ -19,7 +19,7 @@ public class OpenIdConnectTests(IdentityApp app)
     public async Task Discovery_only_offers_the_supported_flows()
     {
         var response = await app.OpenBrowser().GetAsync("/.well-known/openid-configuration");
-        var document = JsonDocument.Parse(response.Body).RootElement;
+        var document = JsonElement.Parse(response.Body);
 
         Assert.Equal(["authorization_code", "refresh_token"], Strings("grant_types_supported"));
         Assert.Equal(["S256"], Strings("code_challenge_methods_supported"));
@@ -258,7 +258,7 @@ public class OpenIdConnectTests(IdentityApp app)
 
     private static async Task<(HttpStatusCode Status, JsonElement Body)> ReadJsonAsync(HttpResponseMessage response) =>
         (response.StatusCode,
-            JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement);
+            JsonElement.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)));
 
     private static Dictionary<string, Microsoft.Extensions.Primitives.StringValues> Query(PageResponse response) =>
         QueryHelpers.ParseQuery(response.Location![response.Location!.IndexOf('?')..]);
