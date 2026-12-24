@@ -30,7 +30,20 @@ Run everything from the repository root, signed in with `az login`.
      -p operatorObjectId="$(az ad signed-in-user show --query id -o tsv)"
    ```
 
-   To change either password later, run the second command again and restart the app. A new default password only applies to users added after that.
+   If you change the database password later, run the second command again with the new one and restart the app.
+
+   To change only the default password, save it in the Key Vault. It needs at least 6 characters, with an uppercase letter, a lowercase letter, a number and a symbol. In zsh:
+
+   ```sh
+   {
+     read -rs "pw?New default password: "; echo
+     az keyvault secret set --vault-name kv-lunair-identity-prd \
+       --name default-user-password --value="$pw" --output none
+     unset pw
+   }
+   ```
+
+   Azure can take up to 30 minutes to give it to the app, even if you restart it. It only applies to users added after that.
 
 3. Create the token certificates. Access to the Key Vault can take a few minutes to start working:
 
