@@ -1,7 +1,9 @@
+using System.Text;
 using Lunair.Identity.Administration;
 using Lunair.Identity.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lunair.Identity.Areas.Admin.Pages.Users;
@@ -12,6 +14,9 @@ public class DetailsModel(
     public ApplicationUser Account { get; private set; } = null!;
     public IReadOnlyList<(string Name, bool Assigned)> Roles { get; private set; } = [];
     public IReadOnlyList<ActivityEntry> Activity { get; private set; } = [];
+
+    /// <summary>Null if the email is already confirmed.</summary>
+    public string? ConfirmationLink { get; private set; }
 
     /// <summary>When an automatic lock ends, or null if an administrator must unlock the account.</summary>
     public DateTimeOffset? UnlocksAt => Account.LockoutEnd == DateTimeOffset.MaxValue ? null : Account.LockoutEnd;
@@ -32,6 +37,7 @@ public class DetailsModel(
             .OrderByDescending(entry => entry.Id)
             .Take(5)
             .ToListAsync(cancellationToken);
+        ConfirmationLink = user.EmailConfirmed ? null : await CreateConfirmationLinkAsync(user);
         return Page();
     }
 
@@ -65,5 +71,14 @@ public class DetailsModel(
         await administration.UnlockAsync(User, user);
         ShowMessage("Account unlocked", $"{user.Email} can sign in again.");
         return RedirectToPage(new { id });
+    }
+
+    // The same link that Identity makes when someone registers.
+    private async Task<string?> CreateConfirmationLinkAsync(ApplicationUser user)
+    {
+        var token = await users.GenerateEmailConfirmationTokenAsync(user);
+        var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        return Url.Page("/Account/ConfirmEmail", pageHandler: null,
+            values: new { area = "Identity", userId = user.Id, code }, protocol: Request.Scheme);
     }
 }

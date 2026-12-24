@@ -45,7 +45,8 @@ public enum ActivityAction
     AppDeleted,
     ScopeCreated,
     ScopeChanged,
-    ScopeDeleted
+    ScopeDeleted,
+    UserCreated
 }
 
 /// <summary>Stored by name: renaming a value breaks existing entries.</summary>

@@ -21,6 +21,18 @@
                 <dt>User ID</dt><dd>@user.Id</dd>
             </dl>
         </section>
+        @if (Model.ConfirmationLink is not null)
+        {
+            @* Only until there is an email sender. *@
+            <section class="sect">
+                <h2>Confirm their email</h2>
+                <div class="field">
+                    <label for="confirm-link">Confirmation link</label>
+                    <span class="hint" id="confirm-link-hint">Lunair can’t send emails yet, so send this link to @user.Email yourself. It works for one day. Open this page again for a new one.</span>
+                    <input id="confirm-link" type="text" readonly value="@Model.ConfirmationLink" aria-describedby="confirm-link-hint" />
+                </div>
+            </section>
+        }
         <section class="sect">
             <h2>Recent activity</h2>
             @if (Model.Activity.Count > 0)

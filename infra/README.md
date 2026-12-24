@@ -22,7 +22,7 @@ Run everything from the repository root, signed in with `az login`.
    done
    ```
 
-2. Create the shared resources, then the Key Vault. The second command asks for the current password of the database user `lunair`:
+2. Create the shared resources, then the Key Vault. The second command asks for the current password of the database user `lunair`, and for the default password of the users that administrators add:
 
    ```sh
    az deployment group create -g rg-lunair-shared-prd -f infra/shared.bicep
@@ -30,7 +30,7 @@ Run everything from the repository root, signed in with `az login`.
      -p operatorObjectId="$(az ad signed-in-user show --query id -o tsv)"
    ```
 
-   If you change the database password later, run the second command again with the new one and restart the app.
+   To change either password later, run the second command again and restart the app. A new default password only applies to users added after that.
 
 3. Create the token certificates. Access to the Key Vault can take a few minutes to start working:
 

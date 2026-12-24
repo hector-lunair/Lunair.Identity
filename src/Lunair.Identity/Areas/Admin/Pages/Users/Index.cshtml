@@ -4,7 +4,7 @@
     ViewData["Title"] = "Users";
     ViewData["Section"] = "Users";
 }
-<h1>Users</h1>
+<div class="head"><h1>Users</h1><a asp-page="./Add" class="btn">Add user</a></div>
 <form class="filters" role="search" method="get">
     <div class="field wide"><label for="q">Search by email</label><input id="q" name="q" type="search" value="@Model.Q" /></div>
     <div class="field">

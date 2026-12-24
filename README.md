@@ -41,6 +41,8 @@ The Admin area, at `/Admin`, manages users, roles, client apps and scopes, and s
 
 - Locking an account or signing it out everywhere ends its sessions at once, but apps can keep using their current access token until it expires, for up to an hour. Role changes reach apps the same way.
 - Changes to client apps and scopes also reach people who are already signed in when the app renews its access, within an hour. New sign-ins use them at once.
+- Users added at `/Admin/Users/Add` start with the password in `Users__DefaultPassword`, and nothing forces them to change it. Without that setting, users can't be added there. Locally, it is in `appsettings.Development.json`.
+- When adding a user, you can skip email verification. Otherwise, their page shows a confirmation link to send them.
 - The last administrator can't be locked or lose the role.
 - The activity log keeps email addresses, also after an account is deleted.
 
@@ -126,9 +128,10 @@ Required settings:
 | `OpenIddict__Issuer` | Public URL, such as `https://identity.example.com/`. Changing it later invalidates issued tokens. |
 | `OpenIddict__SigningCertificate` | Base64-encoded PFX without a password |
 | `OpenIddict__EncryptionCertificate` | Base64-encoded PFX without a password |
+| `Users__DefaultPassword` | First password of the users that administrators add. Only needed to add users. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` when HTTPS ends at a proxy, as in Azure App Service and Container Apps |
 
-Keep the connection string and certificates in Key Vault, never in this repository. Use two different certificates.
+Keep the connection string, certificates and default password in Key Vault, never in this repository. Use two different certificates.
 
 The Azure resources and the steps to deploy them are in [`infra`](infra/README.md).
 
