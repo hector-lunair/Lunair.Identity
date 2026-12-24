@@ -23,7 +23,7 @@ public class ActivityModel(ApplicationDbContext db) : PageModel
         [Kind.FailedSignIns] = [ActivityAction.SignInFailed],
         [Kind.AccountChanges] =
         [
-            ActivityAction.AccountLocked, ActivityAction.AccountUnlocked,
+            ActivityAction.UserCreated, ActivityAction.AccountLocked, ActivityAction.AccountUnlocked,
             ActivityAction.TwoFactorReset, ActivityAction.SignedOutEverywhere
         ],
         [Kind.RoleChanges] =

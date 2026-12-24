@@ -30,7 +30,7 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
   name: 'kv-lunair-identity-prd'
 }
 
-var secretNames = ['database-connection-string', 'signing-certificate', 'encryption-certificate']
+var secretNames = ['database-connection-string', 'signing-certificate', 'encryption-certificate', 'default-user-password']
 
 resource app 'Microsoft.App/containerApps@2025-07-01' = {
   name: 'ca-lunair-identity-prd'
@@ -73,6 +73,7 @@ resource app 'Microsoft.App/containerApps@2025-07-01' = {
             { name: 'OpenIddict__Issuer', value: 'https://${domain}/' }
             { name: 'OpenIddict__SigningCertificate', secretRef: 'signing-certificate' }
             { name: 'OpenIddict__EncryptionCertificate', secretRef: 'encryption-certificate' }
+            { name: 'Users__DefaultPassword', secretRef: 'default-user-password' }
             { name: 'ASPNETCORE_FORWARDEDHEADERS_ENABLED', value: 'true' }
           ]
         }

@@ -1,6 +1,7 @@
 using System.Net;
 using Lunair.Identity.Administration;
 using Lunair.Identity.Data;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,8 @@ namespace Lunair.Identity.Tests;
 public class AdminUserTests(IdentityApp app)
 {
     private const string RolesForm = "form[action*=Roles]";
+    private const string AddPath = "/Admin/Users/Add";
+    private const string DefaultPassword = "Lunair-local-0nly"; // From appsettings.Development.json.
 
     [Theory]
     [InlineData("status=Active", true, false, false)]
@@ -71,6 +74,90 @@ public class AdminUserTests(IdentityApp app)
 
         Assert.Contains("No users match", page.Body);
         Assert.DoesNotContain("<script>alert", page.Body);
+    }
+
+    [Fact]
+    public async Task Added_user_who_skips_verification_can_sign_in_right_away()
+    {
+        var email = $"{Guid.NewGuid():N}@example.com";
+        var (browser, admin, _) = await app.SignInAdministratorAsync();
+
+        var details = await SubmitAsync(browser, await browser.GetAsync(AddPath),
+            values: [("email", $" {email} "), ("skipVerification", "true")]);
+
+        Assert.StartsWith("User added", details.Message);
+        Assert.Null(details.Document.QuerySelector("#confirm-link"));
+        Assert.DoesNotContain(DefaultPassword, details.Body);
+        Assert.Equal("/", (await app.OpenBrowser().SignInAsync(email, DefaultPassword)).Location);
+        var entry = Assert.Single(await app.ReadActivityAsync(email));
+        Assert.Equal((admin, ActivityAction.UserCreated, "Skipped email verification."), (entry.ActorName, entry.Action, entry.Details));
+    }
+
+    [Fact]
+    public async Task Added_user_who_needs_verification_signs_in_after_opening_the_link()
+    {
+        var email = $"{Guid.NewGuid():N}@example.com";
+        var (browser, _, _) = await app.SignInAdministratorAsync();
+
+        var details = await SubmitAsync(browser, await browser.GetAsync(AddPath), values: ("email", email));
+
+        Assert.Null((await app.OpenBrowser().SignInAsync(email, DefaultPassword)).Location);
+        Assert.Null(Assert.Single(await app.ReadActivityAsync(email)).Details);
+
+        var link = new Uri(details.Document.QuerySelector("#confirm-link")!.GetAttribute("value")!);
+        Assert.Equal("https", link.Scheme);
+        var confirmed = await app.OpenBrowser().GetAsync(link.PathAndQuery);
+
+        Assert.Equal("Email confirmed", confirmed.Document.QuerySelector("h1")!.TextContent);
+        Assert.Equal("/", (await app.OpenBrowser().SignInAsync(email, DefaultPassword)).Location);
+        Assert.Null((await OpenUserAsync(browser, email)).Document.QuerySelector("#confirm-link"));
+    }
+
+    [Theory]
+    [InlineData("", "Enter an email address")]
+    [InlineData("not an email", "Enter an email address")]
+    [InlineData("o'neil@example.com", "Use only unaccented letters")]
+    public async Task Invalid_emails_are_explained(string email, string problem)
+    {
+        var (browser, _, _) = await app.SignInAdministratorAsync();
+
+        var page = await browser.SubmitAsync(await browser.GetAsync(AddPath), ("email", email), ("skipVerification", "true"));
+
+        Assert.StartsWith(problem, page.Document.QuerySelector("#email-problem")!.TextContent);
+        Assert.Equal(email, page.Document.QuerySelector("#email")!.GetAttribute("value") ?? "");
+        Assert.NotNull(page.Document.QuerySelector("input[name=skipVerification][checked]"));
+    }
+
+    [Fact]
+    public async Task Email_with_an_account_cannot_be_added_again()
+    {
+        var email = await app.CreateUserAsync(confirmed: false);
+        var (browser, _, _) = await app.SignInAdministratorAsync();
+
+        var page = await browser.SubmitAsync(await browser.GetAsync(AddPath),
+            ("email", email.ToUpperInvariant()), ("skipVerification", "true"));
+
+        Assert.Contains("already has an account", page.Document.QuerySelector("#email-problem")!.TextContent);
+        Assert.False(await app.WithUsersAsync(async users => (await users.FindByEmailAsync(email))!.EmailConfirmed));
+        Assert.Empty(await app.ReadActivityAsync(email));
+    }
+
+    [Theory]
+    [InlineData("", "It isn’t set.")]
+    [InlineData("weak", "at least 6 characters")]
+    public async Task Users_cannot_be_added_without_a_good_default_password(string password, string problem)
+    {
+        var (_, _, session) = await app.SignInAdministratorAsync();
+        await using var misconfigured = app.WithWebHostBuilder(
+            builder => builder.UseSetting(UserAdministration.DefaultPasswordSetting, password));
+        var browser = IdentityApp.OpenBrowser(misconfigured);
+        browser.Client.DefaultRequestHeaders.Add("Cookie", session);
+
+        var page = await browser.GetAsync(AddPath);
+
+        Assert.Contains("Users can’t be added yet", page.Body);
+        Assert.Contains(problem, page.Document.QuerySelector(".blank")!.TextContent);
+        Assert.Null(page.Document.QuerySelector("main form[method=post]"));
     }
 
     [Fact]

@@ -10,6 +10,11 @@ param operatorObjectId string
 @secure()
 param databasePassword string
 
+@description('First password of the users that administrators add. At least 6 characters, with an uppercase letter, a lowercase letter, a number and a symbol.')
+@secure()
+@minLength(6)
+param defaultUserPassword string
+
 param sharedResourceGroup string = 'rg-lunair-shared-prd'
 
 var roles = {
@@ -85,4 +90,10 @@ resource connectionString 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
     // B1ms allows 35 connections: 2 replicas, doubled while a new version replaces the old one, use up to 32.
     value: 'Host=${postgres.properties.fullyQualifiedDomainName};Database=${postgres::database.name};Username=${postgres.properties.administratorLogin};Password=\'${replace(databasePassword, '\'', '\'\'')}\';SSL Mode=VerifyFull;Maximum Pool Size=8'
   }
+}
+
+resource defaultPassword 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+  parent: vault
+  name: 'default-user-password'
+  properties: { value: defaultUserPassword }
 }

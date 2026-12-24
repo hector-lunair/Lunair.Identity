@@ -52,6 +52,7 @@ public static class Display
         ActivityAction.ScopeCreated => "Added scope",
         ActivityAction.ScopeChanged => "Changed scope",
         ActivityAction.ScopeDeleted => "Deleted scope",
+        ActivityAction.UserCreated => "Added user",
         _ => action.ToString()
     };
 }
