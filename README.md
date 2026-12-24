@@ -61,7 +61,13 @@ To make an existing account an administrator:
 
 3. Turn on two-factor at `/Identity/Account/Manage/TwoFactorAuthentication`, then sign out and sign in again.
 
-Anyone who can run this command can become an administrator, so restrict access to the production settings.
+To open the Admin area without two-factor while testing locally, start the app with this setting. It only works in Development. An account that has two-factor on is still asked for its code, so use an administrator without it.
+
+```sh
+Admin__SkipTwoFactor=true dotnet run --project src/Lunair.Identity --launch-profile https
+```
+
+Anyone who can run `grant-admin` can become an administrator, so restrict access to the production settings.
 
 ## Connect a client
 

@@ -1,7 +1,10 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Lunair.Identity.Administration;
 using Lunair.Identity.Data;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -51,6 +54,42 @@ public class AdminTests(IdentityApp app)
 
         Assert.Contains("Turn on two-factor first", await AssertRefusedAsync(browser));
 
+    }
+
+    [Fact]
+    public async Task Two_factor_can_be_skipped_in_development()
+    {
+        await using var skipping = app.WithWebHostBuilder(
+            builder => builder.UseSetting(AdminArea.SkipTwoFactorSetting, "true"));
+        var administrator = await app.CreateUserAsync();
+        await app.GrantAdministratorAsync(administrator);
+
+        var browser = IdentityApp.OpenBrowser(skipping);
+        await browser.SignInAsync(administrator);
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(ActivityPath)).Status);
+
+        // It only skips two-factor, not the role.
+        browser = IdentityApp.OpenBrowser(skipping);
+        await browser.SignInAsync(await app.CreateUserAsync());
+        await AssertRefusedAsync(browser);
+    }
+
+    [Fact]
+    public async Task Two_factor_cannot_be_skipped_in_production()
+    {
+        await using var production = app.WithWebHostBuilder(builder => builder
+            .UseEnvironment("Production")
+            .UseSetting("OpenIddict:Issuer", "https://localhost/")
+            .UseSetting("OpenIddict:SigningCertificate", CreateCertificate(X509KeyUsageFlags.DigitalSignature))
+            .UseSetting("OpenIddict:EncryptionCertificate", CreateCertificate(X509KeyUsageFlags.KeyEncipherment))
+            .UseSetting(AdminArea.SkipTwoFactorSetting, "true"));
+        var email = await app.CreateUserAsync();
+        await app.GrantAdministratorAsync(email);
+        var browser = IdentityApp.OpenBrowser(production);
+        Assert.Equal("/", (await browser.SignInAsync(email)).Location);
+
+        Assert.Contains("Turn on two-factor first", await AssertRefusedAsync(browser));
+        Assert.Equal("Production", production.Services.GetRequiredService<IWebHostEnvironment>().EnvironmentName);
     }
 
     [Theory]
@@ -167,6 +206,16 @@ public class AdminTests(IdentityApp app)
 
         Assert.Equal(1, await GrantAdminCommand.RunAsync(app.Services, [GrantAdminCommand.Name], output));
         Assert.Contains("Usage: grant-admin <email>", output.ToString());
+    }
+
+    /// <returns>A base64-encoded PFX, as production expects.</returns>
+    private static string CreateCertificate(X509KeyUsageFlags usage)
+    {
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest("CN=Test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(usage, critical: true));
+        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        return Convert.ToBase64String(certificate.Export(X509ContentType.Pfx));
     }
 
     /// <returns>What the page they are sent to says.</returns>

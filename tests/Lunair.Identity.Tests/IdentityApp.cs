@@ -139,6 +139,7 @@ public sealed class IdentityApp : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:DefaultConnection", database.GetConnectionString());
+        builder.UseSetting(AdminArea.SkipTwoFactorSetting, "false"); // Even if it is on for this computer.
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
     }
 }
