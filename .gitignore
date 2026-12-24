@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 
 # SonarScanner working folder
 .sonarqube/
+
+# Passwords of the test accounts in the local database
+test-accounts.local.md

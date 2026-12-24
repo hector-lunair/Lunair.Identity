@@ -13,6 +13,9 @@ public static class AdminArea
     public const string Role = "Administrator";
     public const string Policy = "Admin";
 
+    /// <summary>Lets administrators in without two-factor, for local testing. Ignored outside Development.</summary>
+    public const string SkipTwoFactorSetting = "Admin:SkipTwoFactor";
+
     public static IServiceCollection AddAdminArea(this IServiceCollection services)
     {
         services.AddScoped<ActivityLog>();
@@ -55,14 +58,17 @@ public static class AdminArea
     /// locking the account or signing it out everywhere takes effect immediately.
     /// </summary>
     private sealed class AdministratorHandler(
-        SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users)
+        SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users,
+        IHostEnvironment environment, IConfiguration configuration)
         : AuthorizationHandler<AdministratorRequirement>
     {
         protected override async Task HandleRequirementAsync(
             AuthorizationHandlerContext context, AdministratorRequirement requirement)
         {
-            if (context.User.HasClaim(Claims.AuthenticationMethodReference, "mfa")
-                && await signIn.ValidateSecurityStampAsync(context.User) is { TwoFactorEnabled: true } user
+            var skipsTwoFactor = environment.IsDevelopment() && configuration.GetValue<bool>(SkipTwoFactorSetting);
+            if ((skipsTwoFactor || context.User.HasClaim(Claims.AuthenticationMethodReference, "mfa"))
+                && await signIn.ValidateSecurityStampAsync(context.User) is { } user
+                && (skipsTwoFactor || user.TwoFactorEnabled)
                 && !await users.IsLockedOutAsync(user)
                 && await users.IsInRoleAsync(user, Role))
             {

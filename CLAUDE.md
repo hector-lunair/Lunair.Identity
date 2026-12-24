@@ -24,6 +24,8 @@ dotnet ef migrations add <Name> -p src/Lunair.Identity -o Data/Migrations
 
 Tests use Microsoft.Testing.Platform (set in `global.json`), so `--filter` doesn't work and the project or solution needs its flag.
 
+To check pages in a browser, use the accounts in `test-accounts.local.md`, if it exists. Git ignores it, so keep local test passwords there.
+
 ## Git and pull requests
 
 - Start the name of every new branch with `feature/`, such as `feature/admin-add-users`.
@@ -50,7 +52,7 @@ curl -s "$sonar/hotspots/search?projectKey=$key&pullRequest=<PR>"               
 **Account pages.** `Areas/Identity` overrides Identity's built-in UI. Many pages replace only the `.cshtml` and still use the library's page model, so the markup must keep the field names that model expects. `AccountPagesTests` checks this. There is no email sender: confirmation links are shown on the page instead.
 
 **Admin area.** Pages in `Areas/Admin/Pages` are thin and call the services in `Administration/`, which hold the rules.
-- `AdminArea.cs` protects the whole folder. It requires the `Administrator` role and a two-factor sign-in, and checks the database on every request.
+- `AdminArea.cs` protects the whole folder. It requires the `Administrator` role and a two-factor sign-in, and checks the database on every request. `Admin:SkipTwoFactor` drops the two-factor part, only in Development.
 - Every change must write an `ActivityLog` entry in the same transaction. `ActivityLog.Record` only adds the entry: the caller saves and commits.
 - A new `ActivityAction` also needs a label in `Display.ToLabel` and a filter group in `Activity.cshtml.cs`. Actions are stored by name, so never rename one.
 - Changes that could remove the last administrator must take the row lock in `UserAdministration`.
