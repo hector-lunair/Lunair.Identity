@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Lunair.Identity.Administration;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -256,6 +257,74 @@ public class OpenIdConnectTests(IdentityApp app)
         var response = await browser.GetAsync(AuthorizeUrl(("prompt", "login"), ("state", "other")));
 
         Assert.Contains(Browser.LoginPath, response.Location);
+    }
+
+    [Theory]
+    [InlineData("prompt", "login")]
+    [InlineData("max_age", "0")]
+    public async Task Returning_without_signing_in_again_does_not_count(string name, string value)
+    {
+        var browser = app.OpenBrowser();
+        await browser.SignInAsync(await app.CreateUserAsync());
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            Assert.Contains(Browser.LoginPath, (await browser.GetAsync(AuthorizeUrl((name, value)))).Location);
+        }
+    }
+
+    [Fact]
+    public async Task Max_age_counts_from_the_sign_in_even_if_the_session_was_renewed()
+    {
+        var clock = new AdjustableClock();
+        await using var clockApp = app.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton<TimeProvider>(clock)));
+        var email = await app.CreateUserAsync();
+        var browser = IdentityApp.OpenBrowser(clockApp);
+        var signedInAt = clock.GetUtcNow();
+        await browser.SignInAsync(email);
+
+        // Past half of its 14 days, the cookie is renewed.
+        clock.Offset = TimeSpan.FromDays(8);
+        Assert.NotEmpty((await browser.GetAsync("/")).SessionCookie);
+
+        const string Hour = "3600", Month = "2592000";
+        Assert.Contains("code", Query(await browser.GetAsync(AuthorizeUrl(("max_age", Month)))).Keys);
+        Assert.Equal("login_required",
+            Query(await browser.GetAsync(AuthorizeUrl(("max_age", Hour), ("prompt", "none"))))["error"]);
+
+        // The time in the token is the first sign-in, then the new one.
+        var code = Query(await browser.GetAsync(AuthorizeUrl()))["code"]!;
+        Assert.InRange(AuthTime((await ExchangeAsync(browser, code!)).Body) - signedInAt.ToUnixTimeSeconds(), 0, 60);
+        var tokens = await GetTokensAsync(browser, email, ("max_age", Hour));
+        Assert.InRange(clock.GetUtcNow().ToUnixTimeSeconds() - AuthTime(tokens), 0, 60);
+    }
+
+    [Fact]
+    public async Task Refreshing_keeps_the_sign_in_time()
+    {
+        var clock = new AdjustableClock();
+        await using var clockApp = app.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton<TimeProvider>(clock)));
+        var browser = IdentityApp.OpenBrowser(clockApp);
+        var tokens = await GetTokensAsync(browser, await app.CreateUserAsync());
+
+        clock.Offset = TimeSpan.FromHours(2);
+        var (status, refreshed) = await RefreshAsync(browser, tokens);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(AuthTime(tokens), AuthTime(refreshed));
+        Assert.False(AccessToken(refreshed).TryGetClaim("auth_time", out _));
+    }
+
+    private static long AuthTime(JsonElement tokens) =>
+        new JsonWebToken(tokens.GetProperty("id_token").GetString()).GetPayloadValue<long>("auth_time");
+
+    private sealed class AdjustableClock : TimeProvider
+    {
+        public TimeSpan Offset { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Offset;
     }
 
     [Fact]

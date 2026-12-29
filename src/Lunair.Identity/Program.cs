@@ -24,6 +24,7 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services.ConfigureApplicationCookie(options => options.Events.OnSigningIn = SignInTime.RecordAsync);
 
 // Keep the keys that protect cookies and form tokens in the database: containers lose their files
 // when replaced, and every instance must use the same keys. Renaming the app signs everyone out.
