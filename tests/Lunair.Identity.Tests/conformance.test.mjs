@@ -75,6 +75,13 @@ test('a test that waits to be started is started once', async () => {
     assert.equal(requests.filter(({ method, path }) => method === 'POST' && path === '/api/runner/a').length, 1);
 });
 
+test('an ID that could change the address is refused', async () => {
+    const requests = startSuite({ '../plan?x=': { result: 'PASSED' } });
+
+    await assert.rejects(run(), /unexpected test ID/);
+    assert.ok(!requests.some(({ path }) => path.startsWith('/api/info') || path.startsWith('/api/log')));
+});
+
 test('only the named tests run, and none is a failure', async () => {
     startSuite({ a: { result: 'PASSED' }, b: { result: 'FAILED' } });
 

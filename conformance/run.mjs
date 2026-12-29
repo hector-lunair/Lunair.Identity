@@ -37,8 +37,12 @@ async function waitForSuite(interval) {
 }
 
 async function runTest(planId, { testModule, variant }, interval) {
-    const created = await call('POST', 'runner', { test: testModule, plan: planId, variant: JSON.stringify(variant ?? {}) });
-    const id = encodeURIComponent(created.id);
+    const { id } = await call('POST', 'runner', { test: testModule, plan: planId, variant: JSON.stringify(variant ?? {}) });
+    // It becomes part of the next addresses, so it must not be able to change them.
+    if (!/^[A-Za-z0-9]+$/.test(id)) {
+        throw new Error('The suite returned an unexpected test ID.');
+    }
+
     let info;
     let started = false;
     for (const end = Date.now() + timeout; Date.now() < end; await wait(interval)) {
