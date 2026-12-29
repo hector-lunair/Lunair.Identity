@@ -15,7 +15,7 @@ dotnet build Lunair.slnx
 dotnet test --solution Lunair.slnx
 dotnet test --project tests/Lunair.Identity.Tests/Lunair.Identity.Tests.csproj --filter-class "Lunair.Identity.Tests.SignInTests"
 dotnet test --project tests/Lunair.Identity.Tests/Lunair.Identity.Tests.csproj --filter-method "*Invalid_emails_are_explained"
-node --test tests/Lunair.Identity.Tests/auth.test.mjs                 # wwwroot/js/auth.js
+node --test tests/Lunair.Identity.Tests/*.test.mjs                    # wwwroot/js/auth.js and conformance/run.mjs
 
 # OpenID conformance suite: README.md, "OpenID conformance tests". Run it after changing sign-in or tokens
 node conformance/run.mjs

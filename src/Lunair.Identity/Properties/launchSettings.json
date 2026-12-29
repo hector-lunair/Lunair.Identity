@@ -26,7 +26,7 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "Conformance__Enabled": "true",
-        "ConnectionStrings__DefaultConnection": "Host=localhost;Port=5433;Database=lunair_conformance;Username=lunair;Password=lunair-local-only"
+        "ConnectionStrings__DefaultConnection": "Host=localhost;Port=5433;Database=lunair_conformance;Username=lunair"
       }
     }
   }

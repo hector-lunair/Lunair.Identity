@@ -5,7 +5,7 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: lunair
-      POSTGRES_PASSWORD: lunair-local-only
+      POSTGRES_HOST_AUTH_METHOD: trust # No password: it holds no real data and only this computer can reach it.
       POSTGRES_DB: lunair_conformance
     ports:
       - "127.0.0.1:5433:5432"

@@ -46,8 +46,8 @@ jobs:
       - name: Test
         run: dotnet test --solution Lunair.slnx --configuration Release --no-build
 
-      - name: Test the sign-in page script
-        run: node --test tests/Lunair.Identity.Tests/auth.test.mjs
+      - name: Test the scripts
+        run: node --test tests/Lunair.Identity.Tests/*.test.mjs
 
   push:
     name: Build and push
