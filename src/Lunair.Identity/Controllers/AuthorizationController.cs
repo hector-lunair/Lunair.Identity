@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Claims;
+using Lunair.Identity.Areas.Identity;
 using Lunair.Identity.Data;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
@@ -22,7 +24,8 @@ public class AuthorizationController(
     IOpenIddictScopeManager scopeManager,
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
-    ITempDataDictionaryFactory tempDataFactory) : ControllerBase
+    ITempDataDictionaryFactory tempDataFactory,
+    TimeProvider timeProvider) : ControllerBase
 {
     private const string LoginPromptedKey = "LoginPrompted";
 
@@ -45,8 +48,14 @@ public class AuthorizationController(
 
         // Stops prompt=login from redirecting to the login page forever. Always read the flag, because
         // reading clears it, and only honor it for the same request, so an older login can't be reused.
-        var alreadyPrompted = tempData[LoginPromptedKey] is string promptedUrl && promptedUrl == returnUrl;
-        var mustLogInAgain = RequiresFreshLogin(request, result) && !alreadyPrompted;
+        // The login must also be newer than the prompt: coming back without logging in doesn't count.
+        var signedInAt = result.Properties?.GetSignInTime();
+        var loggedInAgain = tempData[LoginPromptedKey] is string prompt
+            && prompt.Split(' ', 2) is [var promptedAt, var promptedUrl]
+            && promptedUrl == returnUrl
+            && long.TryParse(promptedAt, CultureInfo.InvariantCulture, out var promptedTicks)
+            && signedInAt?.UtcTicks >= promptedTicks;
+        var mustLogInAgain = RequiresFreshLogin(request, signedInAt) && !loggedInAgain;
 
         if (user is null || mustLogInAgain)
         {
@@ -55,7 +64,8 @@ public class AuthorizationController(
                 return Error(Errors.LoginRequired, "The user is not logged in.");
             }
 
-            tempData[LoginPromptedKey] = returnUrl;
+            tempData[LoginPromptedKey] = string.Create(
+                CultureInfo.InvariantCulture, $"{timeProvider.GetUtcNow().UtcTicks} {returnUrl}");
 
             return Challenge(
                 new AuthenticationProperties { RedirectUri = returnUrl },
@@ -80,6 +90,11 @@ public class AuthorizationController(
             TokenValidationParameters.DefaultAuthenticationType, Claims.Name, Claims.Role);
 
         identity.SetScopes(request.GetScopes());
+        if (signedInAt is { } time)
+        {
+            // Refreshed tokens keep this claim, because refreshing isn't signing in.
+            identity.SetClaim(Claims.AuthenticationTime, time.ToUnixTimeSeconds());
+        }
 
         return await IssueTokensAsync(identity, user);
     }
@@ -188,6 +203,11 @@ public class AuthorizationController(
     // Claims are left out of tokens unless they are given a destination.
     private static IEnumerable<string> GetDestinations(Claim claim)
     {
+        if (claim.Type == Claims.AuthenticationTime)
+        {
+            return [Destinations.IdentityToken];
+        }
+
         var scope = claim.Type switch
         {
             Claims.Name or Claims.PreferredUsername => Scopes.Profile,
@@ -210,11 +230,12 @@ public class AuthorizationController(
         return claim.Type == Claims.Role ? [Destinations.AccessToken] : [];
     }
 
-    private static bool RequiresFreshLogin(OpenIddictRequest request, AuthenticateResult result) =>
+    // With max_age, a session whose sign-in time is unknown is treated as too old.
+    private bool RequiresFreshLogin(OpenIddictRequest request, DateTimeOffset? signedInAt) =>
         request.HasPromptValue(PromptValues.Login) ||
         request.MaxAge is 0 ||
-        (request.MaxAge is { } maxAge && result.Properties?.IssuedUtc is { } issued &&
-         TimeProvider.System.GetUtcNow() - issued > TimeSpan.FromSeconds(maxAge));
+        (request.MaxAge is { } maxAge &&
+         !(timeProvider.GetUtcNow() - signedInAt <= TimeSpan.FromSeconds(maxAge)));
 
     private OpenIddictRequest GetOpenIddictRequest() =>
         HttpContext.GetOpenIddictServerRequest()
