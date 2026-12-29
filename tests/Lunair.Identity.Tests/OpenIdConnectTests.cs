@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
+using OpenIddict.Abstractions;
+using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Lunair.Identity.Tests;
 
@@ -165,7 +167,7 @@ public class OpenIdConnectTests(IdentityApp app)
     {
         var clientId = await app.CreateClientAppAsync("offline_access");
         var browser = app.OpenBrowser();
-        var overrides = new[] { ("client_id", clientId), ("scope", "openid offline_access") };
+        (string, string?)[] overrides = [("client_id", clientId), ("scope", "openid offline_access")];
         var tokens = await GetTokensAsync(browser, await app.CreateUserAsync(), overrides);
 
         await ChangeAsync<ClientAppAdministration>(async administration => await administration.DeleteAsync(new ClaimsPrincipal(),
@@ -205,16 +207,65 @@ public class OpenIdConnectTests(IdentityApp app)
     [Fact]
     public async Task Pkce_is_required()
     {
-        var response = await app.OpenBrowser().GetAsync(QueryHelpers.AddQueryString("/connect/authorize",
-            new Dictionary<string, string?>
-            {
-                ["client_id"] = ClientId, ["response_type"] = "code", ["redirect_uri"] = RedirectUri, ["scope"] = "openid"
-            }));
+        await AssertPkceIsRequiredAsync(ClientId);
+    }
+
+    [Fact]
+    public async Task Pkce_is_required_for_apps_added_by_administrators()
+    {
+        var clientId = await app.CreateClientAppAsync("email");
+        await AssertPkceIsRequiredAsync(clientId);
+
+        // Editing the app must not drop the requirement.
+        await ChangeAsync<ClientAppAdministration>(async administration => await administration.UpdateAsync(new ClaimsPrincipal(),
+            (await administration.ListAsync()).Single(a => a.ClientId == clientId),
+            new ClientAppForm { Name = "Renamed", RedirectAddresses = RedirectUri }));
+        await AssertPkceIsRequiredAsync(clientId);
+    }
+
+    private async Task AssertPkceIsRequiredAsync(string clientId)
+    {
+        var response = await app.OpenBrowser().GetAsync(AuthorizeUrl([("client_id", clientId), .. WithoutPkce]));
 
         Assert.Equal((HttpStatusCode.BadRequest, null), (response.Status, response.Location));
         Assert.Contains("error:invalid_request", response.Body);
         Assert.Contains("code_challenge", response.Body);
     }
+
+    [Fact]
+    public async Task Client_with_a_secret_can_be_registered_without_pkce()
+    {
+        var (clientId, secret) = ($"app-{Guid.NewGuid():N}", $"{Guid.NewGuid():N}");
+        await ChangeAsync<IOpenIddictApplicationManager>(async applications =>
+            await applications.CreateAsync(new OpenIddictApplicationDescriptor
+            {
+                ClientId = clientId,
+                ClientSecret = secret,
+                ClientType = ClientTypes.Confidential,
+                ConsentType = ConsentTypes.Implicit,
+                RedirectUris = { new Uri(RedirectUri) },
+                Permissions =
+                {
+                    Permissions.Endpoints.Authorization,
+                    Permissions.Endpoints.Token,
+                    Permissions.GrantTypes.AuthorizationCode,
+                    Permissions.ResponseTypes.Code
+                }
+            }));
+        var browser = app.OpenBrowser();
+        var code = await GetCodeAsync(browser, await app.CreateUserAsync(), [("client_id", clientId), .. WithoutPkce]);
+        var parameters = new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = RedirectUri, ["client_id"] = clientId
+        };
+
+        Assert.NotEqual(HttpStatusCode.OK, (await PostTokenAsync(browser, parameters)).Status);
+        parameters["client_secret"] = secret;
+        Assert.Equal(HttpStatusCode.OK, (await PostTokenAsync(browser, parameters)).Status);
+    }
+
+    private static (string Name, string? Value)[] WithoutPkce =>
+        [("code_challenge", null), ("code_challenge_method", null), ("scope", "openid")];
 
     [Fact]
     public async Task Unknown_redirect_uri_is_refused()
@@ -345,7 +396,7 @@ public class OpenIdConnectTests(IdentityApp app)
         Assert.Contains(Browser.LoginPath, (await browser.GetAsync(AuthorizeUrl())).Location);
     }
 
-    private static string AuthorizeUrl(params (string Name, string Value)[] overrides)
+    private static string AuthorizeUrl(params (string Name, string? Value)[] overrides)
     {
         var parameters = new Dictionary<string, string?>
         {
@@ -366,7 +417,7 @@ public class OpenIdConnectTests(IdentityApp app)
     }
 
     private static async Task<string> GetCodeAsync(
-        Browser browser, string email, params (string Name, string Value)[] overrides)
+        Browser browser, string email, params (string Name, string? Value)[] overrides)
     {
         var challenge = await browser.GetAsync(AuthorizeUrl(overrides));
         var signedIn = await browser.SignInAsync(email, loginUrl: challenge.Location!);
@@ -378,7 +429,7 @@ public class OpenIdConnectTests(IdentityApp app)
     }
 
     private static async Task<JsonElement> GetTokensAsync(
-        Browser browser, string email, params (string Name, string Value)[] overrides)
+        Browser browser, string email, params (string Name, string? Value)[] overrides)
     {
         var (status, body) = await ExchangeAsync(browser, await GetCodeAsync(browser, email, overrides),
             clientId: overrides.FirstOrDefault(o => o.Name == "client_id").Value ?? ClientId);

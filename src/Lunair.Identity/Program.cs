@@ -54,8 +54,9 @@ builder.Services.AddOpenIddict()
                .SetTokenEndpointUris("connect/token")
                .SetUserInfoEndpointUris("connect/userinfo");
 
+        // PKCE is required by each client's own settings, not here, because the OpenID conformance
+        // tests use clients without it. Every real client must have the PKCE requirement.
         options.AllowAuthorizationCodeFlow()
-               .RequireProofKeyForCodeExchange()
                .AllowRefreshTokenFlow();
 
         // Only accept S256: the "plain" PKCE method offers no protection if the request leaks.
