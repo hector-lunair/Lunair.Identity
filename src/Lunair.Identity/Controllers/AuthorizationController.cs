@@ -33,6 +33,11 @@ public class AuthorizationController(
     public async Task<IActionResult> Authorize()
     {
         var request = GetOpenIddictRequest();
+        if (!string.IsNullOrEmpty(request.Request))
+        {
+            return Error(Errors.RequestNotSupported, "The 'request' parameter is not supported.");
+        }
+
         var tempData = tempDataFactory.GetTempData(HttpContext);
 
         var result = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);

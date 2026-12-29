@@ -209,7 +209,7 @@ public class AdminTests(IdentityApp app)
     }
 
     /// <returns>A base64-encoded PFX, as production expects.</returns>
-    private static string CreateCertificate(X509KeyUsageFlags usage)
+    public static string CreateCertificate(X509KeyUsageFlags usage)
     {
         using var key = RSA.Create(2048);
         var request = new CertificateRequest("CN=Test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);

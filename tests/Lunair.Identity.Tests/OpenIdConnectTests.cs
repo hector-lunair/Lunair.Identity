@@ -277,6 +277,21 @@ public class OpenIdConnectTests(IdentityApp app)
     }
 
     [Fact]
+    public async Task Request_objects_are_refused()
+    {
+        var response = await app.OpenBrowser().GetAsync(AuthorizeUrl(("request", "eyJhbGciOiJub25lIn0.e30.")));
+
+        Assert.StartsWith(RedirectUri + "?", response.Location);
+        Assert.Equal("request_not_supported", Query(response)["error"]);
+        Assert.Equal("xyz", Query(response)["state"]);
+
+        // The error must not be sent to an address that isn't the app's.
+        response = await app.OpenBrowser().GetAsync(
+            AuthorizeUrl(("request", "eyJhbGciOiJub25lIn0.e30."), ("redirect_uri", "com.evil:/callback")));
+        Assert.Equal((HttpStatusCode.BadRequest, null), (response.Status, response.Location));
+    }
+
+    [Fact]
     public async Task Silent_sign_in_fails_without_a_session()
     {
         var response = await app.OpenBrowser().GetAsync(AuthorizeUrl(("prompt", "none")));

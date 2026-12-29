@@ -1,0 +1,84 @@
+{
+  "description": "Lunair Identity, local",
+  "server": { "discoveryUrl": "https://host.docker.internal:7304/.well-known/openid-configuration" },
+  "client": { "client_id": "conformance-1", "client_secret": "conformance-1-local-only" },
+  "client2": { "client_id": "conformance-2", "client_secret": "conformance-2-local-only" },
+  "client_secret_post": { "client_id": "conformance-1", "client_secret": "conformance-1-local-only" },
+  "browser": [
+    {
+      "comment": "The suite saves the sign-in page when a test needs proof that it was shown again",
+      "match": "https://host.docker.internal:7304/connect/authorize*",
+      "tasks": [
+        {
+          "task": "Enter the email",
+          "optional": true,
+          "match": "*/Identity/Account/Login*",
+          "commands": [
+            ["wait", "xpath", "//*", 10, "Sign in", "update-image-placeholder-optional"],
+            ["text", "id", "email", "conformance@example.com"],
+            ["click", "css", "main button[type=submit]"]
+          ]
+        },
+        {
+          "task": "Enter the password",
+          "optional": true,
+          "match": "*/Identity/Account/Login*",
+          "commands": [
+            ["wait", "id", "password", 10],
+            ["text", "id", "password", "Conformance-l0cal"],
+            ["click", "css", "main button[type=submit]"]
+          ]
+        },
+        {
+          "task": "Return to the app",
+          "match": "*/test/a/lunair-*/callback*",
+          "commands": [["wait", "id", "submission_complete", 10]]
+        }
+      ]
+    }
+  ],
+  "override": {
+    "oidcc-ensure-registered-redirect-uri": {
+      "browser": [
+        {
+          "match": "https://host.docker.internal:7304/connect/authorize*",
+          "tasks": [
+            {
+              "task": "Show an error instead of redirecting",
+              "match": "https://host.docker.internal:7304/connect/authorize*",
+              "commands": [["wait", "xpath", "//*", 10, "redirect_uri", "update-image-placeholder"]]
+            }
+          ]
+        }
+      ]
+    },
+    "oidcc-ensure-request-object-with-redirect-uri": {
+      "browser": [
+        {
+          "match": "https://host.docker.internal:7304/connect/authorize*",
+          "tasks": [
+            {
+              "task": "Show an error instead of redirecting",
+              "match": "https://host.docker.internal:7304/connect/authorize*",
+              "commands": [["wait", "xpath", "//*", 10, "redirect_uri", "update-image-placeholder"]]
+            }
+          ]
+        }
+      ]
+    },
+    "oidcc-response-type-missing": {
+      "browser": [
+        {
+          "match": "https://host.docker.internal:7304/connect/authorize*",
+          "tasks": [
+            {
+              "task": "Show an error instead of redirecting",
+              "match": "https://host.docker.internal:7304/connect/authorize*",
+              "commands": [["wait", "xpath", "//*", 10, "response_type", "update-image-placeholder"]]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
