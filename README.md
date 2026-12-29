@@ -30,10 +30,29 @@ Docker must be running: the tests start a temporary PostgreSQL container, so the
 
 ```sh
 dotnet test --solution Lunair.slnx
-node --test tests/Lunair.Identity.Tests/auth.test.mjs   # the sign-in pages' script
+node --test tests/Lunair.Identity.Tests/*.test.mjs   # the sign-in pages' script and the conformance runner
 ```
 
 GitHub Actions also runs them, with a SonarQube Cloud analysis, on pull requests and pushes to `main`.
+
+### OpenID conformance tests
+
+These run the OpenID Foundation's [conformance suite](https://gitlab.com/openid/conformance-suite) against the local app, with the Basic OP plan that is used for certification. They need Docker and Node.js, and take about a minute. They use their own database, so your local one isn't touched.
+
+```sh
+docker compose -f conformance/compose.yaml up -d --wait
+dotnet run --project src/Lunair.Identity --launch-profile conformance   # keep it running
+
+# In another terminal. Add test names to run only those.
+node conformance/run.mjs
+
+docker compose -f conformance/compose.yaml down -v
+```
+
+- The command fails if a test is `FAILED` or `INTERRUPTED`. `WARNING` marks something optional or recommended, and `REVIEW` means that a person has to look at the saved page.
+- The links open the full log. The suite uses its own certificate, so the browser shows a warning.
+- The `conformance` profile sets `Conformance:Enabled`, which adds a user and two clients with public passwords. It only works in Development.
+- A local run isn't a certification. For that, the plan has to be run on the Foundation's server and submitted.
 
 ## Administration
 

@@ -18,6 +18,16 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
+    },
+    "conformance": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "applicationUrl": "https://localhost:7304",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Conformance__Enabled": "true",
+        "ConnectionStrings__DefaultConnection": "Host=localhost;Port=5433;Database=lunair_conformance;Username=lunair"
+      }
     }
   }
 }

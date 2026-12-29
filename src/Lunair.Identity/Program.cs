@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using OpenIddict.Server;
 using Quartz;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -62,6 +63,10 @@ builder.Services.AddOpenIddict()
         // Only accept S256: the "plain" PKCE method offers no protection if the request leaks.
         options.Configure(server => server.CodeChallengeMethods.Remove(CodeChallengeMethods.Plain));
 
+        // AuthorizationController refuses the "request" parameter instead. OpenIddict does it before it checks
+        // the redirect address, so it shows the error to the user and the app never receives it.
+        options.RemoveEventHandler(OpenIddictServerHandlers.Authentication.ValidateRequestParameter.Descriptor);
+
         options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles);
 
         // Issue access tokens as plain signed JWTs, so the APIs can validate them with the
@@ -106,6 +111,10 @@ if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
     await DevelopmentSeeder.SeedAsync(app.Services);
+    if (app.Configuration.GetValue<bool>(ConformanceSeeder.EnabledSetting))
+    {
+        await ConformanceSeeder.SeedAsync(app.Services);
+    }
 }
 else
 {
