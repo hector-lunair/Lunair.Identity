@@ -6,9 +6,7 @@
     --ink: #0B2239;
     --sky: #86B6E4;
     --low: #BCD9F0;
-    --shade: #7DAEDD;
-    --moon: #FFFFFF;
-    --sea: #D5E4F0;
+    --shade: #5E93C8;
     --act: #0B2239;
     --act-ink: #FFFFFF;
     --field: #FFFFFF;
@@ -21,9 +19,7 @@
         --ink: #EAF2FA;
         --sky: #14263D;
         --low: #27476B;
-        --shade: #1D3552;
-        --moon: #F3F7FB;
-        --sea: #CBD9E6;
+        --shade: #0B1829;
         --act: #BCD9F0;
         --act-ink: #0B2239;
     }
@@ -60,9 +56,7 @@ main {
 
 .moon { flex: 999 1 440px; min-width: 0; height: clamp(190px, 52vw, 680px); }
 .moon svg { display: block; width: 100%; height: 100%; }
-.moon-shade { fill: var(--shade); opacity: 0.5; }
-.moon-light { fill: var(--moon); }
-.moon-sea { fill: var(--sea); }
+.moon stop { stop-color: var(--shade); }
 
 .panel { flex: 1 1 340px; min-width: 0; max-width: 440px; margin-inline: auto; }
 .panel form, .stack { display: flex; flex-direction: column; gap: 20px; }
